@@ -2,278 +2,504 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>IOCL DATA</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IOCL DATA</title>
 
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #f1f4f8;
-      color: #222;
-    }
-
-    header {
-      background: #e87518;
-      color: white;
-      text-align: center;
-      padding: 22px 10px;
-    }
-
-    header h1 {
-      margin: 0;
-      font-size: 28px;
-    }
-
-    header p {
-      margin: 7px 0 0;
-    }
-
-    .container {
-      width: 92%;
-      max-width: 480px;
-      margin: 55px auto;
-      background: white;
-      padding: 28px;
-      border-radius: 10px;
-      box-shadow: 0 3px 15px #00000018;
-    }
-
-    h2 {
-      text-align: center;
-      color: #173b70;
-    }
-
-    input {
-      width: 100%;
-      padding: 13px;
-      margin: 10px 0;
-      border: 1px solid #ccc;
-      border-radius: 5px;
-      font-size: 16px;
-    }
-
-    button {
-      width: 100%;
-      padding: 13px;
-      margin-top: 12px;
-      border: none;
-      border-radius: 5px;
-      background: #173b70;
-      color: white;
-      font-size: 16px;
-      cursor: pointer;
-    }
-
-    button:hover {
-      background: #0e2850;
-    }
-
-    #message {
-      text-align: center;
-      color: #c62828;
-      margin-top: 15px;
-      overflow-wrap: anywhere;
-    }
-
-    #dashboard {
-      display: none;
-    }
-
-    .info {
-      background: #f1f4f8;
-      padding: 15px;
-      border-radius: 5px;
-      margin-top: 15px;
-      overflow-wrap: anywhere;
-    }
-
-    footer {
-      text-align: center;
-      color: #666;
-      font-size: 13px;
-      margin: 30px 10px;
-    }
-  </style>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f1f4f8;color:#222}
+header{background:#e87518;color:white;padding:20px;text-align:center}
+header h1{margin:0}
+.container{max-width:1000px;width:94%;margin:25px auto}
+.card{background:white;padding:20px;margin-bottom:20px;border-radius:9px;box-shadow:0 2px 10px #0001}
+input,select{width:100%;padding:12px;margin:7px 0 14px;border:1px solid #ccc;border-radius:5px;font-size:15px}
+button{padding:11px 16px;border:0;border-radius:5px;background:#173b70;color:white;cursor:pointer;margin:4px}
+button:disabled{opacity:.6;cursor:wait}
+.logout{background:#b3261e}
+.delete{background:#b3261e}
+.download{background:#16834a}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{font-weight:bold}
+#dashboard{display:none}
+#message{color:#b3261e;overflow-wrap:anywhere}
+.doc{border:1px solid #ddd;padding:14px;border-radius:7px;margin:12px 0;overflow-wrap:anywhere}
+.doc h3{margin:0 0 10px;color:#173b70}
+.small{font-size:13px;color:#666}
+.actions{margin-top:10px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}}
+</style>
 </head>
 
 <body>
 
-  <header>
-    <h1>IOCL DATA</h1>
-    <p>Indian Oil Document Management System</p>
-  </header>
+<header>
+<h1>IOCL DATA</h1>
+<p>Indian Oil Document Management System</p>
+</header>
 
-  <div class="container" id="loginBox">
-    <h2>Login to IOCL DATA</h2>
+<div class="container">
 
-    <form id="loginForm">
-      <input
-        type="email"
-        id="email"
-        placeholder="Enter Email ID"
-        autocomplete="username"
-        required
-      >
+<div class="card" id="loginBox">
+<h2>Login to IOCL DATA</h2>
+<form id="loginForm">
+<label>Email ID</label>
+<input type="email" id="email" required>
+<label>Password</label>
+<input type="password" id="password" required>
+<button type="submit" id="loginButton">Login</button>
+</form>
+<p id="message"></p>
+</div>
 
-      <input
-        type="password"
-        id="password"
-        placeholder="Enter Password"
-        autocomplete="current-password"
-        required
-      >
+<div id="dashboard">
 
-      <button type="submit" id="loginButton">Login</button>
-    </form>
+<div class="card">
+<h2>IOCL DATA Dashboard</h2>
+<p id="welcome"></p>
+<p id="role"></p>
+<button class="logout" id="logoutButton">Logout</button>
+</div>
 
-    <p id="message"></p>
-  </div>
+<div class="card" id="uploadCard" style="display:none">
+<h2>Upload Document</h2>
 
-  <div class="container" id="dashboard">
-    <h2>IOCL DATA Dashboard</h2>
+<form id="uploadForm">
 
-    <div class="info">
-      <p id="welcome"></p>
-      <p id="role"></p>
-    </div>
+<label>Document Name</label>
+<input type="text" id="documentName" placeholder="Enter document name" required>
 
-    <p style="text-align:center;">
-      Welcome to IOCL DATA.
-    </p>
+<label>Category</label>
+<select id="category" required>
+<option value="">Select Category</option>
+<option>IOCL Petrol Pump Drawings</option>
+<option>PESO Applications</option>
+<option>PESO Licenses</option>
+<option>CNG Station Drawings</option>
+<option>Hydrotesting Certificates</option>
+<option>Tank Documents</option>
+<option>Pipeline Drawings</option>
+<option>IOCL Work Orders</option>
+<option>Other Documents</option>
+</select>
 
-    <button id="logoutButton">Logout</button>
-  </div>
+<label>P-Number</label>
+<input type="text" id="projectNumber" placeholder="Enter P-Number">
 
-  <footer>
-    IOCL DATA | Document Management System
-  </footer>
+<label>Outlet Name</label>
+<input type="text" id="outletName" placeholder="Enter Outlet Name">
 
-  <script type="module">
-    import { createClient } from
-      'https://esm.sh/@supabase/supabase-js@2';
+<label>Select File</label>
+<input type="file" id="fileInput" required>
 
-    const SUPABASE_URL =
-      'https://wrfvqedevvharymurhyg.supabase.co';
+<button type="submit" id="uploadButton">Upload Document</button>
+</form>
 
-    const SUPABASE_KEY =
-      'sb_publishable_smKh6W7fbMWavQKCc9mdCg_vMG1ikgn';
+<p id="uploadMessage"></p>
+<p class="small">Maximum file size: 50 MB</p>
+</div>
 
-    const supabase = createClient(
-      SUPABASE_URL,
-      SUPABASE_KEY
-    );
+<div class="card">
+<h2>All Documents</h2>
 
-    const loginBox = document.getElementById('loginBox');
-    const dashboard = document.getElementById('dashboard');
-    const message = document.getElementById('message');
-    const loginButton = document.getElementById('loginButton');
+<input type="text" id="searchInput"
+placeholder="Search by P-Number, Outlet Name, Document Name or Category">
 
-    async function showDashboard(user) {
-      const { data, error } = await supabase
-        .from('user_roles')
-        .select('role')
-        .eq('user_id', user.id)
-        .maybeSingle();
+<button id="searchButton">Search</button>
+<button id="refreshButton">Refresh List</button>
 
-      console.log('User ID:', user.id);
-      console.log('Role Data:', data);
-      console.log('Role Error:', error);
+<p id="listMessage"></p>
+<div id="documentList"></div>
+</div>
 
-      if (error) {
-        message.textContent = 'Role Error: ' + error.message;
-        return;
-      }
+</div>
+</div>
 
-      if (!data || !data.role) {
-        message.textContent =
-          'Your account has no assigned role. Contact admin.';
-        return;
-      }
+<script type="module">
 
-      if (data.role !== 'admin' && data.role !== 'user') {
-        message.textContent = 'Invalid user role.';
-        return;
-      }
+import { createClient } from
+'https://esm.sh/@supabase/supabase-js@2';
 
-      loginBox.style.display = 'none';
-      dashboard.style.display = 'block';
+const SUPABASE_URL =
+'https://wrfvqedevvharymurhyg.supabase.co';
 
-      document.getElementById('welcome').textContent =
-        'Welcome: ' + user.email;
+const SUPABASE_KEY =
+'sb_publishable_smKh6W7fbMWavQKCc9mdCg_vMG1ikgn';
 
-      document.getElementById('role').textContent =
-        'Your Role: ' + data.role.toUpperCase();
+const BUCKET = 'iocl document';
 
-      message.textContent = '';
-    }
+const supabase = createClient(
+SUPABASE_URL,
+SUPABASE_KEY
+);
 
-    document.getElementById('loginForm')
-      .addEventListener('submit', async function(event) {
-        event.preventDefault();
+let currentUser = null;
+let currentRole = null;
+let allDocuments = [];
 
-        message.textContent = '';
-        loginButton.disabled = true;
-        loginButton.textContent = 'Please wait...';
+const loginBox = document.getElementById('loginBox');
+const dashboard = document.getElementById('dashboard');
+const message = document.getElementById('message');
+const uploadMessage = document.getElementById('uploadMessage');
+const listMessage = document.getElementById('listMessage');
 
-        const email = document.getElementById('email').value.trim();
-        const password = document.getElementById('password').value;
+function safeName(name) {
+return name.replace(/[^a-zA-Z0-9._-]/g, '_');
+}
 
-        const { data, error } = await supabase.auth
-          .signInWithPassword({
-            email: email,
-            password: password
-          });
+function formatSize(bytes) {
+if (bytes < 1024) return bytes + ' B';
+if (bytes < 1048576) return (bytes/1024).toFixed(1) + ' KB';
+return (bytes/1048576).toFixed(2) + ' MB';
+}
 
-        loginButton.disabled = false;
-        loginButton.textContent = 'Login';
+function showMessage(element, text) {
+element.textContent = text;
+}
 
-        if (error) {
-          message.textContent = error.message;
-          return;
-        }
+async function showDashboard(user) {
 
-        if (data.user) {
-          await showDashboard(data.user);
-        }
-      });
+const {data,error} = await supabase
+.from('user_roles')
+.select('role')
+.eq('user_id',user.id)
+.maybeSingle();
 
-    document.getElementById('logoutButton')
-      .addEventListener('click', async function() {
-        const { error } = await supabase.auth.signOut();
+if(error) {
+showMessage(message,'Role Error: '+error.message);
+return;
+}
 
-        if (error) {
-          message.textContent = error.message;
-          return;
-        }
+if(!data || !data.role) {
+showMessage(message,'Your account has no assigned role.');
+return;
+}
 
-        dashboard.style.display = 'none';
-        loginBox.style.display = 'block';
-        document.getElementById('password').value = '';
-        message.textContent = 'You have logged out successfully.';
-      });
+if(data.role !== 'admin' && data.role !== 'user') {
+showMessage(message,'Invalid user role.');
+return;
+}
 
-    const { data: sessionData } =
-      await supabase.auth.getSession();
+currentUser = user;
+currentRole = data.role;
 
-    if (sessionData.session) {
-      await showDashboard(sessionData.session.user);
-    }
+loginBox.style.display = 'none';
+dashboard.style.display = 'block';
 
-    supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        if (event === 'SIGNED_OUT' || !session) {
-          dashboard.style.display = 'none';
-          loginBox.style.display = 'block';
-        }
-      }
-    );
-  </script>
+document.getElementById('welcome').textContent =
+'Welcome: '+user.email;
 
+document.getElementById('role').textContent =
+'Your Role: '+data.role.toUpperCase();
+
+document.getElementById('uploadCard').style.display =
+data.role === 'admin' ? 'block' : 'none';
+
+await loadDocuments();
+}
+
+async function loadDocuments() {
+
+listMessage.textContent = 'Loading documents...';
+
+const {data,error} = await supabase
+.from('documents')
+.select('*')
+.order('created_at',{ascending:false})
+.limit(500);
+
+if(error) {
+listMessage.textContent = 'Error: '+error.message;
+return;
+}
+
+allDocuments = data || [];
+displayDocuments(allDocuments);
+}
+
+function displayDocuments(documents) {
+
+const list = document.getElementById('documentList');
+list.replaceChildren();
+
+if(documents.length === 0) {
+listMessage.textContent = 'No documents found.';
+return;
+}
+
+listMessage.textContent =
+'Total Documents: '+documents.length;
+
+documents.forEach(doc => {
+
+const card = document.createElement('div');
+card.className = 'doc';
+
+const title = document.createElement('h3');
+title.textContent = doc.document_name || doc.file_name;
+
+const details = document.createElement('p');
+details.className = 'small';
+details.textContent =
+'Category: '+(doc.category || '-')+
+' | P-Number: '+(doc.project_number || '-')+
+' | Outlet: '+(doc.outlet_name || '-')+
+' | Size: '+formatSize(doc.file_size || 0);
+
+const actions = document.createElement('div');
+actions.className = 'actions';
+
+const downloadBtn = document.createElement('button');
+downloadBtn.className = 'download';
+downloadBtn.textContent = 'Download';
+
+downloadBtn.addEventListener('click',async () => {
+
+downloadBtn.disabled = true;
+downloadBtn.textContent = 'Please wait...';
+
+const {data,error} = await supabase.storage
+.from(BUCKET)
+.createSignedUrl(doc.file_path,60);
+
+downloadBtn.disabled = false;
+downloadBtn.textContent = 'Download';
+
+if(error) {
+alert('Download Error: '+error.message);
+return;
+}
+
+const link = document.createElement('a');
+link.href = data.signedUrl;
+link.download = doc.file_name;
+document.body.appendChild(link);
+link.click();
+link.remove();
+
+});
+
+actions.appendChild(downloadBtn);
+
+if(currentRole === 'admin') {
+
+const deleteBtn = document.createElement('button');
+deleteBtn.className = 'delete';
+deleteBtn.textContent = 'Delete';
+
+deleteBtn.addEventListener('click',async () => {
+
+if(!confirm('Are you sure you want to delete this document?')) return;
+
+deleteBtn.disabled = true;
+
+const {error:storageError} = await supabase.storage
+.from(BUCKET)
+.remove([doc.file_path]);
+
+if(storageError) {
+alert('File Delete Error: '+storageError.message);
+deleteBtn.disabled = false;
+return;
+}
+
+const {error:dbError} = await supabase
+.from('documents')
+.delete()
+.eq('id',doc.id);
+
+if(dbError) {
+alert('Record Delete Error: '+dbError.message);
+deleteBtn.disabled = false;
+return;
+}
+
+await loadDocuments();
+});
+
+actions.appendChild(deleteBtn);
+}
+
+card.appendChild(title);
+card.appendChild(details);
+card.appendChild(actions);
+list.appendChild(card);
+
+});
+}
+
+document.getElementById('loginForm')
+.addEventListener('submit',async(event)=>{
+
+event.preventDefault();
+
+const button = document.getElementById('loginButton');
+button.disabled = true;
+button.textContent = 'Please wait...';
+message.textContent = '';
+
+const {data,error} = await supabase.auth
+.signInWithPassword({
+email:document.getElementById('email').value.trim(),
+password:document.getElementById('password').value
+});
+
+button.disabled = false;
+button.textContent = 'Login';
+
+if(error) {
+message.textContent = error.message;
+return;
+}
+
+await showDashboard(data.user);
+
+});
+
+document.getElementById('uploadForm')
+.addEventListener('submit',async(event)=>{
+
+event.preventDefault();
+
+if(currentRole !== 'admin') {
+uploadMessage.textContent = 'Only Admin can upload.';
+return;
+}
+
+const file = document.getElementById('fileInput').files[0];
+
+if(!file) {
+uploadMessage.textContent = 'Please select a file.';
+return;
+}
+
+if(file.size > 50*1024*1024) {
+uploadMessage.textContent = 'File size must be 50 MB or less.';
+return;
+}
+
+const button = document.getElementById('uploadButton');
+button.disabled = true;
+button.textContent = 'Uploading...';
+uploadMessage.textContent = '';
+
+const path = currentUser.id+'/'+crypto.randomUUID()+'-'+safeName(file.name);
+
+const {error:uploadError} = await supabase.storage
+.from(BUCKET)
+.upload(path,file,{upsert:false});
+
+if(uploadError) {
+uploadMessage.textContent = 'Upload Error: '+uploadError.message;
+button.disabled = false;
+button.textContent = 'Upload Document';
+return;
+}
+
+const {error:insertError} = await supabase
+.from('documents')
+.insert({
+document_name:document.getElementById('documentName').value.trim(),
+file_name:file.name,
+category:document.getElementById('category').value,
+project_number:document.getElementById('projectNumber').value.trim(),
+outlet_name:document.getElementById('outletName').value.trim(),
+file_path:path,
+file_type:file.type || 'application/octet-stream',
+file_size:file.size,
+uploaded_by:currentUser.id
+});
+
+if(insertError) {
+
+await supabase.storage.from(BUCKET).remove([path]);
+
+uploadMessage.textContent = 'Database Error: '+insertError.message;
+button.disabled = false;
+button.textContent = 'Upload Document';
+return;
+}
+
+uploadMessage.textContent = 'Document uploaded successfully!';
+
+document.getElementById('uploadForm').reset();
+
+button.disabled = false;
+button.textContent = 'Upload Document';
+
+await loadDocuments();
+
+});
+
+document.getElementById('searchButton')
+.addEventListener('click',searchDocuments);
+
+document.getElementById('searchInput')
+.addEventListener('input',searchDocuments);
+
+function searchDocuments() {
+
+const query = document.getElementById('searchInput')
+.value.trim().toLowerCase();
+
+const filtered = allDocuments.filter(doc => {
+
+const values = [
+doc.document_name,
+doc.file_name,
+doc.category,
+doc.project_number,
+doc.outlet_name
+];
+
+return values.some(value =>
+String(value || '').toLowerCase().includes(query)
+);
+
+});
+
+displayDocuments(filtered);
+}
+
+document.getElementById('refreshButton')
+.addEventListener('click',loadDocuments);
+
+document.getElementById('logoutButton')
+.addEventListener('click',async()=>{
+
+const {error} = await supabase.auth.signOut();
+
+if(error) {
+alert(error.message);
+return;
+}
+
+currentUser = null;
+currentRole = null;
+dashboard.style.display = 'none';
+loginBox.style.display = 'block';
+document.getElementById('password').value = '';
+message.textContent = 'Logged out successfully.';
+
+});
+
+const {data:sessionData} = await supabase.auth.getSession();
+
+if(sessionData.session) {
+await showDashboard(sessionData.session.user);
+}
+
+supabase.auth.onAuthStateChange((event,session)=>{
+
+if(event === 'SIGNED_OUT' || !session) {
+currentUser = null;
+currentRole = null;
+dashboard.style.display = 'none';
+loginBox.style.display = 'block';
+}
+
+});
+
+</script>
 </body>
 </html>
