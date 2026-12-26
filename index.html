@@ -87,12 +87,17 @@ async function showDashboard(user) {
     .eq('user_id', user.id)
     .maybeSingle();
 
-  if (error || !data) {
-    await supabase.auth.signOut();
-    message.textContent = 'Your account has no assigned role. Contact admin.';
-    loginBox.style.display = 'block';
-    dashboard.style.display = 'none';
+ if (error || !data || !data.role) {
+    console.log('Role Error:', error);
+    console.log('Role Data:', data);
+    message.textContent = 'Role check failed. Please contact admin.';
     return;
+}
+
+if (data.role !== 'admin' && data.role !== 'user') {
+    message.textContent = 'Invalid user role.';
+    return;
+}
   }
 
   loginBox.style.display = 'none';
