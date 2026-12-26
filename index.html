@@ -2,145 +2,278 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>IOCL DATA - Login</title>
-<style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #eef2f7;
-  display: grid;
-  place-items: center;
-  min-height: 100vh;
-}
-.login-box {
-  background: white;
-  width: 90%;
-  max-width: 420px;
-  padding: 35px;
-  border-radius: 12px;
-  box-shadow: 0 5px 25px #0001;
-}
-h1 { color: #e87516; text-align: center; }
-h2 { color: #174b87; text-align: center; }
-input {
-  width: 100%;
-  padding: 13px;
-  margin: 10px 0;
-  border: 1px solid #ccc;
-  border-radius: 6px;
-}
-button {
-  width: 100%;
-  padding: 13px;
-  background: #e87516;
-  color: white;
-  border: 0;
-  border-radius: 6px;
-  cursor: pointer;
-  margin-top: 12px;
-}
-#message { text-align: center; color: #174b87; }
-#dashboard { display: none; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IOCL DATA</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f1f4f8;
+      color: #222;
+    }
+
+    header {
+      background: #e87518;
+      color: white;
+      text-align: center;
+      padding: 22px 10px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 28px;
+    }
+
+    header p {
+      margin: 7px 0 0;
+    }
+
+    .container {
+      width: 92%;
+      max-width: 480px;
+      margin: 55px auto;
+      background: white;
+      padding: 28px;
+      border-radius: 10px;
+      box-shadow: 0 3px 15px #00000018;
+    }
+
+    h2 {
+      text-align: center;
+      color: #173b70;
+    }
+
+    input {
+      width: 100%;
+      padding: 13px;
+      margin: 10px 0;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      font-size: 16px;
+    }
+
+    button {
+      width: 100%;
+      padding: 13px;
+      margin-top: 12px;
+      border: none;
+      border-radius: 5px;
+      background: #173b70;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #0e2850;
+    }
+
+    #message {
+      text-align: center;
+      color: #c62828;
+      margin-top: 15px;
+      overflow-wrap: anywhere;
+    }
+
+    #dashboard {
+      display: none;
+    }
+
+    .info {
+      background: #f1f4f8;
+      padding: 15px;
+      border-radius: 5px;
+      margin-top: 15px;
+      overflow-wrap: anywhere;
+    }
+
+    footer {
+      text-align: center;
+      color: #666;
+      font-size: 13px;
+      margin: 30px 10px;
+    }
+  </style>
 </head>
+
 <body>
 
-<div class="login-box" id="login">
-  <h1>IOCL DATA</h1>
-  <h2>User Login</h2>
-  <form id="loginForm">
-    <input id="email" type="email" placeholder="Email Address" required>
-    <input id="password" type="password" placeholder="Password" required>
-    <button type="submit">LOGIN</button>
-  </form>
-  <p id="message"></p>
-</div>
+  <header>
+    <h1>IOCL DATA</h1>
+    <p>Indian Oil Document Management System</p>
+  </header>
 
-<div class="login-box" id="dashboard">
-  <h1>IOCL DATA</h1>
-  <h2>Dashboard</h2>
-  <p id="welcome"></p>
-  <p id="role"></p>
-  <button onclick="logout()">LOGOUT</button>
-</div>
+  <div class="container" id="loginBox">
+    <h2>Login to IOCL DATA</h2>
 
-<script type="module">
-import { createClient } from
-'https://esm.sh/@supabase/supabase-js@2';
+    <form id="loginForm">
+      <input
+        type="email"
+        id="email"
+        placeholder="Enter Email ID"
+        autocomplete="username"
+        required
+      >
 
-const SUPABASE_URL = 'https://wrfvqedevvharymurhyg.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_smKh6W7fbMWavQKCc9mdCg_vMG1ikgn';
+      <input
+        type="password"
+        id="password"
+        placeholder="Enter Password"
+        autocomplete="current-password"
+        required
+      >
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+      <button type="submit" id="loginButton">Login</button>
+    </form>
 
-const loginBox = document.getElementById('login');
-const dashboard = document.getElementById('dashboard');
-const message = document.getElementById('message');
+    <p id="message"></p>
+  </div>
 
-async function showDashboard(user) {
-  const { data, error } = await supabase
-    .from('user_roles')
-    .select('role')
-    .eq('user_id', user.id)
-    .maybeSingle();
+  <div class="container" id="dashboard">
+    <h2>IOCL DATA Dashboard</h2>
 
- if (error || !data || !data.role) {
-    console.log('Role Error:', error);
-    console.log('Role Data:', data);
-    message.textContent = 'Role check failed. Please contact admin.';
-    return;
-}
+    <div class="info">
+      <p id="welcome"></p>
+      <p id="role"></p>
+    </div>
 
-if (data.role !== 'admin' && data.role !== 'user') {
-    message.textContent = 'Invalid user role.';
-    return;
-}
-  }
+    <p style="text-align:center;">
+      Welcome to IOCL DATA.
+    </p>
 
-  loginBox.style.display = 'none';
-  dashboard.style.display = 'block';
-  document.getElementById('welcome').textContent =
-    'Welcome: ' + user.email;
-  document.getElementById('role').textContent =
-    'Your Role: ' + data.role.toUpperCase();
-}
+    <button id="logoutButton">Logout</button>
+  </div>
 
-document.getElementById('loginForm').addEventListener('submit',
-async (event) => {
-  event.preventDefault();
-  message.textContent = 'Please wait...';
+  <footer>
+    IOCL DATA | Document Management System
+  </footer>
 
-  const email = document.getElementById('email').value;
-  const password = document.getElementById('password').value;
+  <script type="module">
+    import { createClient } from
+      'https://esm.sh/@supabase/supabase-js@2';
 
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email,
-    password
-  });
+    const SUPABASE_URL =
+      'https://wrfvqedevvharymurhyg.supabase.co';
 
-  if (error) {
-    message.textContent = error.message;
-    return;
-  }
+    const SUPABASE_KEY =
+      'sb_publishable_smKh6W7fbMWavQKCc9mdCg_vMG1ikgn';
 
-  await showDashboard(data.user);
-});
+    const supabase = createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
 
-window.logout = async function() {
-  await supabase.auth.signOut();
-  dashboard.style.display = 'none';
-  loginBox.style.display = 'block';
-  message.textContent = 'You have logged out.';
-};
+    const loginBox = document.getElementById('loginBox');
+    const dashboard = document.getElementById('dashboard');
+    const message = document.getElementById('message');
+    const loginButton = document.getElementById('loginButton');
 
-const { data: { session } } = await supabase.auth.getSession();
+    async function showDashboard(user) {
+      const { data, error } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', user.id)
+        .maybeSingle();
 
-if (session) {
-  await showDashboard(session.user);
-}
-</script>
+      console.log('User ID:', user.id);
+      console.log('Role Data:', data);
+      console.log('Role Error:', error);
+
+      if (error) {
+        message.textContent = 'Role Error: ' + error.message;
+        return;
+      }
+
+      if (!data || !data.role) {
+        message.textContent =
+          'Your account has no assigned role. Contact admin.';
+        return;
+      }
+
+      if (data.role !== 'admin' && data.role !== 'user') {
+        message.textContent = 'Invalid user role.';
+        return;
+      }
+
+      loginBox.style.display = 'none';
+      dashboard.style.display = 'block';
+
+      document.getElementById('welcome').textContent =
+        'Welcome: ' + user.email;
+
+      document.getElementById('role').textContent =
+        'Your Role: ' + data.role.toUpperCase();
+
+      message.textContent = '';
+    }
+
+    document.getElementById('loginForm')
+      .addEventListener('submit', async function(event) {
+        event.preventDefault();
+
+        message.textContent = '';
+        loginButton.disabled = true;
+        loginButton.textContent = 'Please wait...';
+
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+
+        const { data, error } = await supabase.auth
+          .signInWithPassword({
+            email: email,
+            password: password
+          });
+
+        loginButton.disabled = false;
+        loginButton.textContent = 'Login';
+
+        if (error) {
+          message.textContent = error.message;
+          return;
+        }
+
+        if (data.user) {
+          await showDashboard(data.user);
+        }
+      });
+
+    document.getElementById('logoutButton')
+      .addEventListener('click', async function() {
+        const { error } = await supabase.auth.signOut();
+
+        if (error) {
+          message.textContent = error.message;
+          return;
+        }
+
+        dashboard.style.display = 'none';
+        loginBox.style.display = 'block';
+        document.getElementById('password').value = '';
+        message.textContent = 'You have logged out successfully.';
+      });
+
+    const { data: sessionData } =
+      await supabase.auth.getSession();
+
+    if (sessionData.session) {
+      await showDashboard(sessionData.session.user);
+    }
+
+    supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        if (event === 'SIGNED_OUT' || !session) {
+          dashboard.style.display = 'none';
+          loginBox.style.display = 'block';
+        }
+      }
+    );
+  </script>
+
 </body>
 </html>
