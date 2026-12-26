@@ -2,43 +2,140 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IOCL DATA</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background: #f3f5f9;
-            margin: 0;
-            text-align: center;
-        }
-        header {
-            background: #e87516;
-            color: white;
-            padding: 25px;
-        }
-        .container {
-            background: white;
-            max-width: 650px;
-            margin: 40px auto;
-            padding: 30px;
-            border-radius: 12px;
-        }
-        h2 { color: #174b87; }
-        p { color: #555; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IOCL DATA - Login</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #eef2f7;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+}
+.login-box {
+  background: white;
+  width: 90%;
+  max-width: 420px;
+  padding: 35px;
+  border-radius: 12px;
+  box-shadow: 0 5px 25px #0001;
+}
+h1 { color: #e87516; text-align: center; }
+h2 { color: #174b87; text-align: center; }
+input {
+  width: 100%;
+  padding: 13px;
+  margin: 10px 0;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+button {
+  width: 100%;
+  padding: 13px;
+  background: #e87516;
+  color: white;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  margin-top: 12px;
+}
+#message { text-align: center; color: #174b87; }
+#dashboard { display: none; }
+</style>
 </head>
 <body>
-    <header>
-        <h1>IOCL DATA</h1>
-        <p>Document Management System</p>
-    </header>
 
-    <div class="container">
-        <h2>Welcome to IOCL DATA</h2>
-        <p>All your important documents in one place.</p>
-        <p>Petrol Pump Drawings | PESO | CNG | Hydrotesting</p>
-        <p>Login and document management coming soon.</p>
-    </div>
+<div class="login-box" id="login">
+  <h1>IOCL DATA</h1>
+  <h2>User Login</h2>
+  <form id="loginForm">
+    <input id="email" type="email" placeholder="Email Address" required>
+    <input id="password" type="password" placeholder="Password" required>
+    <button type="submit">LOGIN</button>
+  </form>
+  <p id="message"></p>
+</div>
+
+<div class="login-box" id="dashboard">
+  <h1>IOCL DATA</h1>
+  <h2>Dashboard</h2>
+  <p id="welcome"></p>
+  <p id="role"></p>
+  <button onclick="logout()">LOGOUT</button>
+</div>
+
+<script type="module">
+import { createClient } from
+'https://esm.sh/@supabase/supabase-js@2';
+
+const SUPABASE_URL = 'https://wrfvqedevvharymurhyg.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_smKh6W7fbMWavQKCc9mdCg_vMG1ikgn';
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const loginBox = document.getElementById('login');
+const dashboard = document.getElementById('dashboard');
+const message = document.getElementById('message');
+
+async function showDashboard(user) {
+  const { data, error } = await supabase
+    .from('user_roles')
+    .select('role')
+    .eq('user_id', user.id)
+    .maybeSingle();
+
+  if (error || !data) {
+    await supabase.auth.signOut();
+    message.textContent = 'Your account has no assigned role. Contact admin.';
+    loginBox.style.display = 'block';
+    dashboard.style.display = 'none';
+    return;
+  }
+
+  loginBox.style.display = 'none';
+  dashboard.style.display = 'block';
+  document.getElementById('welcome').textContent =
+    'Welcome: ' + user.email;
+  document.getElementById('role').textContent =
+    'Your Role: ' + data.role.toUpperCase();
+}
+
+document.getElementById('loginForm').addEventListener('submit',
+async (event) => {
+  event.preventDefault();
+  message.textContent = 'Please wait...';
+
+  const email = document.getElementById('email').value;
+  const password = document.getElementById('password').value;
+
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    message.textContent = error.message;
+    return;
+  }
+
+  await showDashboard(data.user);
+});
+
+window.logout = async function() {
+  await supabase.auth.signOut();
+  dashboard.style.display = 'none';
+  loginBox.style.display = 'block';
+  message.textContent = 'You have logged out.';
+};
+
+const { data: { session } } = await supabase.auth.getSession();
+
+if (session) {
+  await showDashboard(session.user);
+}
+</script>
 </body>
 </html>
