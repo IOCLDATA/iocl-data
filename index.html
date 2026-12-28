@@ -15,8 +15,9 @@ header h1{margin:0;font-size:28px}
 input,select{width:100%;padding:12px;margin:7px 0 14px;border:1px solid #ccc;border-radius:5px;font-size:15px}
 button{padding:11px 16px;border:0;border-radius:5px;background:#173b70;color:white;cursor:pointer;margin:4px}
 button:disabled{opacity:.6;cursor:wait}
-.logout,.delete,.reject{background:#b3261e}
-.download,.approve{background:#16834a}
+.logout,.delete,.reject,.block{background:#b3261e}
+.download,.approve,.unblock{background:#16834a}
+.admin-btn{background:#7543a8}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:20px}
 .stat{background:white;padding:20px;border-radius:10px;box-shadow:0 2px 10px #0001;border-left:5px solid #e87518}
@@ -34,7 +35,8 @@ label{font-weight:bold}
 .recent-item:last-child{border:0}
 .topline{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .link-button{background:transparent;color:#173b70;text-decoration:underline}
-.status{padding:12px;background:#fff4e5;border-radius:6px;color:#8a4b00}
+.status{padding:5px 9px;border-radius:5px;background:#fff4e5;color:#8a4b00;display:inline-block;font-size:12px}
+.user-controls{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
 @media(max-width:800px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.grid{grid-template-columns:1fr}.container{width:96%}}
 </style>
@@ -48,7 +50,6 @@ label{font-weight:bold}
 
 <div class="container">
 
-<!-- LOGIN -->
 <div class="card" id="loginBox">
 <h2>Login to IOCL DATA</h2>
 <form id="loginForm">
@@ -62,7 +63,6 @@ label{font-weight:bold}
 <p id="message"></p>
 </div>
 
-<!-- REGISTRATION -->
 <div class="card" id="registerBox">
 <h2>Create New Account</h2>
 <p class="small">Your account will be activated after Admin approval.</p>
@@ -79,7 +79,6 @@ label{font-weight:bold}
 <p id="registerMessage"></p>
 </div>
 
-<!-- DASHBOARD -->
 <div id="dashboard">
 
 <div class="card">
@@ -93,47 +92,39 @@ label{font-weight:bold}
 </div>
 </div>
 
-<!-- ADMIN PENDING USERS -->
-<div class="card" id="pendingCard" style="display:none">
-<h2 class="section-title">Pending User Approvals</h2>
-<p class="small">Approve users to allow them to view and download documents.</p>
-<p id="pendingMessage"></p>
-<div id="pendingList"></div>
+<!-- ALL USER MANAGEMENT -->
+<div class="card" id="usersCard" style="display:none">
+<h2 class="section-title">User Management</h2>
+<p class="small">Admin can approve, reject, block, unblock and manage user roles.</p>
+<input type="text" id="userSearch" placeholder="Search by name or email">
+<select id="userStatusFilter">
+<option value="">All User Statuses</option>
+<option value="pending">Pending</option>
+<option value="approved">Approved</option>
+<option value="rejected">Rejected</option>
+<option value="blocked">Blocked</option>
+</select>
+<p id="usersMessage"></p>
+<div id="usersList"></div>
 </div>
 
-<!-- STATISTICS -->
 <div class="stats">
-<div class="stat">
-<h3>Total Documents</h3>
-<strong id="totalDocuments">0</strong>
-</div>
-<div class="stat">
-<h3>Total Outlets</h3>
-<strong id="totalOutlets">0</strong>
-</div>
-<div class="stat">
-<h3>Total Categories</h3>
-<strong id="totalCategories">0</strong>
-</div>
-<div class="stat">
-<h3>Recent Uploads</h3>
-<strong id="recentUploads">0</strong>
-</div>
+<div class="stat"><h3>Total Documents</h3><strong id="totalDocuments">0</strong></div>
+<div class="stat"><h3>Total Outlets</h3><strong id="totalOutlets">0</strong></div>
+<div class="stat"><h3>Total Categories</h3><strong id="totalCategories">0</strong></div>
+<div class="stat"><h3>Recent Uploads</h3><strong id="recentUploads">0</strong></div>
 </div>
 
-<!-- RECENT DOCUMENTS -->
 <div class="card">
 <h2 class="section-title">Recent Uploads</h2>
 <div id="recentList"></div>
 </div>
 
-<!-- UPLOAD -->
 <div class="card" id="uploadCard" style="display:none">
 <h2 class="section-title">Upload Document</h2>
 <form id="uploadForm">
 <label>Document Name</label>
 <input type="text" id="documentName" required>
-
 <label>Category</label>
 <select id="category" required>
 <option value="">Select Category</option>
@@ -147,29 +138,22 @@ label{font-weight:bold}
 <option>IOCL Work Orders</option>
 <option>Other Documents</option>
 </select>
-
 <label>P-Number</label>
 <input type="text" id="projectNumber">
-
 <label>Outlet Name</label>
 <input type="text" id="outletName">
-
 <label>Select File</label>
 <input type="file" id="fileInput" required>
-
 <button type="submit" id="uploadButton">Upload Document</button>
 </form>
 <p id="uploadMessage"></p>
 <p class="small">Maximum file size: 50 MB</p>
 </div>
 
-<!-- ALL DOCUMENTS -->
 <div class="card">
 <h2 class="section-title">All Documents</h2>
 <label>Search Documents</label>
-<input type="text" id="searchInput"
-placeholder="Search P-Number, Outlet Name, Document Name or Category">
-
+<input type="text" id="searchInput" placeholder="Search P-Number, Outlet Name, Document Name or Category">
 <label>Filter by Category</label>
 <select id="categoryFilter">
 <option value="">All Categories</option>
@@ -183,7 +167,6 @@ placeholder="Search P-Number, Outlet Name, Document Name or Category">
 <option>IOCL Work Orders</option>
 <option>Other Documents</option>
 </select>
-
 <button id="searchButton">Search</button>
 <button id="refreshButton">Refresh List</button>
 <p id="listMessage"></p>
@@ -194,45 +177,37 @@ placeholder="Search P-Number, Outlet Name, Document Name or Category">
 </div>
 
 <script type="module">
-import { createClient } from
-'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const SUPABASE_URL =
-'https://wrfvqedevvharymurhyg.supabase.co';
+const SUPABASE_URL='https://wrfvqedevvharymurhyg.supabase.co';
+const SUPABASE_KEY='sb_publishable_smKh6W7fbMWavQKCc9mdCg_vMG1ikgn';
+const BUCKET='iocl document';
+const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
 
-const SUPABASE_KEY =
-'sb_publishable_smKh6W7fbMWavQKCc9mdCg_vMG1ikgn';
+let currentUser=null;
+let currentRole=null;
+let allDocuments=[];
+let allUsers=[];
 
-const BUCKET = 'iocl document';
+const $=id=>document.getElementById(id);
 
-const supabase = createClient(SUPABASE_URL,SUPABASE_KEY);
-
-let currentUser = null;
-let currentRole = null;
-let allDocuments = [];
-
-const $ = id => document.getElementById(id);
-
-function showMessage(element,text) {
-element.textContent = text;
-}
-
-function safeName(name) {
-return name.replace(/[^a-zA-Z0-9._-]/g,'_');
-}
-
-function formatSize(bytes) {
-if(bytes < 1024) return bytes+' B';
-if(bytes < 1048576) return (bytes/1024).toFixed(1)+' KB';
-return (bytes/1048576).toFixed(2)+' MB';
-}
-
-function showLogin() {
+function showLogin(){
 $('loginBox').style.display='block';
 $('registerBox').style.display='none';
 $('dashboard').style.display='none';
 }
 
+function safeName(name){
+return name.replace(/[^a-zA-Z0-9._-]/g,'_');
+}
+
+function formatSize(bytes){
+if(bytes<1024)return bytes+' B';
+if(bytes<1048576)return (bytes/1024).toFixed(1)+' KB';
+return (bytes/1048576).toFixed(2)+' MB';
+}
+
+// LOGIN AND REGISTRATION SCREEN
 $('showRegister').addEventListener('click',()=>{
 $('loginBox').style.display='none';
 $('registerBox').style.display='block';
@@ -245,51 +220,39 @@ $('loginBox').style.display='block';
 $('message').textContent='';
 });
 
-// USER REGISTRATION
+// REGISTRATION
 $('registerForm').addEventListener('submit',async event=>{
 event.preventDefault();
-
 const button=$('registerButton');
 button.disabled=true;
 button.textContent='Creating Account...';
-$('registerMessage').textContent='';
 
 const fullName=$('fullName').value.trim();
 const email=$('registerEmail').value.trim();
 const password=$('registerPassword').value;
 
 const {data,error}=await supabase.auth.signUp({
-email,
-password,
-options:{
-data:{full_name:fullName}
-}
+email,password,options:{data:{full_name:fullName}}
 });
 
 button.disabled=false;
 button.textContent='Create Account';
 
 if(error){
-showMessage($('registerMessage'),'Registration Error: '+error.message);
+$('registerMessage').textContent='Registration Error: '+error.message;
 return;
 }
 
 $('registerForm').reset();
+if(data.session) await supabase.auth.signOut();
 
-if(data.session){
-await supabase.auth.signOut();
-}
-
-showMessage(
-$('registerMessage'),
-'Registration successful! Your account is PENDING Admin Approval. If email confirmation is enabled, please confirm your email first. You can login after Admin approval.'
-);
+$('registerMessage').textContent=
+'Registration successful! Your account is PENDING Admin Approval. Please confirm your email if email confirmation is enabled.';
 });
 
 // LOGIN
 $('loginForm').addEventListener('submit',async event=>{
 event.preventDefault();
-
 const button=$('loginButton');
 button.disabled=true;
 button.textContent='Please wait...';
@@ -304,16 +267,15 @@ button.disabled=false;
 button.textContent='Login';
 
 if(error){
-showMessage($('message'),error.message);
+$('message').textContent=error.message;
 return;
 }
 
 await showDashboard(data.user);
 });
 
-// DASHBOARD ACCESS CHECK
-async function showDashboard(user) {
-
+// CHECK USER ROLE AND APPROVAL
+async function showDashboard(user){
 const {data,error}=await supabase
 .from('user_roles')
 .select('role,approval_status')
@@ -321,32 +283,34 @@ const {data,error}=await supabase
 .maybeSingle();
 
 if(error){
-showMessage($('message'),'Role Error: '+error.message);
+$('message').textContent='Role Error: '+error.message;
 await supabase.auth.signOut();
 return;
 }
 
 if(!data){
-showMessage($('message'),'Your account role was not found. Contact Admin.');
+$('message').textContent='Your account role was not found. Contact Admin.';
 await supabase.auth.signOut();
 return;
 }
 
 if(data.approval_status!=='approved'){
-const status=data.approval_status || 'pending';
+const status=data.approval_status||'pending';
 await supabase.auth.signOut();
 showLogin();
 
 if(status==='rejected'){
-showMessage($('message'),'Your account has been rejected by Admin. Please contact Admin.');
+$('message').textContent='Your account has been rejected by Admin. Please contact Admin.';
+}else if(status==='blocked'){
+$('message').textContent='Your account has been blocked by Admin.';
 }else{
-showMessage($('message'),'Your account is PENDING Admin Approval. You cannot access documents yet.');
+$('message').textContent='Your account is PENDING Admin Approval. You cannot access documents yet.';
 }
 return;
 }
 
 if(data.role!=='admin' && data.role!=='user'){
-showMessage($('message'),'Invalid user role.');
+$('message').textContent='Invalid user role.';
 await supabase.auth.signOut();
 return;
 }
@@ -362,111 +326,188 @@ $('welcome').textContent='Welcome: '+user.email;
 $('role').textContent='Your Role: '+data.role.toUpperCase();
 
 $('uploadCard').style.display=data.role==='admin'?'block':'none';
-$('pendingCard').style.display=data.role==='admin'?'block':'none';
+$('usersCard').style.display=data.role==='admin'?'block':'none';
 
 if(data.role==='admin'){
-await loadPendingUsers();
+await loadAllUsers();
 }
 
 await loadDocuments();
 }
 
-// ADMIN: PENDING USER LIST
-async function loadPendingUsers(){
+// LOAD ALL USERS - ADMIN ONLY
+async function loadAllUsers(){
+if(currentRole!=='admin')return;
 
-if(currentRole!=='admin') return;
-
-$('pendingMessage').textContent='Loading users...';
-$('pendingList').replaceChildren();
+$('usersMessage').textContent='Loading users...';
+$('usersList').replaceChildren();
 
 const {data,error}=await supabase
 .from('user_roles')
 .select('user_id,email,full_name,role,approval_status')
-.eq('approval_status','pending')
-.order('email');
+.order('email',{ascending:true});
 
 if(error){
-$('pendingMessage').textContent='Error loading users: '+error.message;
+$('usersMessage').textContent='Error loading users: '+error.message;
 return;
 }
 
-$('pendingMessage').textContent=
-(data||[]).length+' Pending User(s)';
+allUsers=data||[];
+renderUsers();
+}
 
-if(!data || data.length===0){
-$('pendingList').textContent='No pending users.';
+// DISPLAY AND FILTER USERS
+function renderUsers(){
+const list=$('usersList');
+list.replaceChildren();
+
+const query=$('userSearch').value.trim().toLowerCase();
+const statusFilter=$('userStatusFilter').value;
+
+const filtered=allUsers.filter(user=>{
+const matchesText=
+(user.full_name||'').toLowerCase().includes(query)||
+(user.email||'').toLowerCase().includes(query);
+
+const matchesStatus=!statusFilter||user.approval_status===statusFilter;
+return matchesText&&matchesStatus;
+});
+
+$('usersMessage').textContent=
+'Showing '+filtered.length+' of '+allUsers.length+' user(s).';
+
+if(filtered.length===0){
+list.textContent='No users found.';
 return;
 }
 
-data.forEach(user=>{
+filtered.forEach(user=>{
 const item=document.createElement('div');
 item.className='user-item';
 
 const name=document.createElement('strong');
-name.textContent=user.full_name || 'Name not provided';
+name.textContent=user.full_name||'Name not provided';
 
 const email=document.createElement('p');
 email.className='small';
-email.textContent=user.email || 'Email not available';
+email.textContent=user.email||'Email not available';
 
-const status=document.createElement('p');
-status.className='small';
-status.textContent='Status: PENDING';
+const role=document.createElement('p');
+role.className='small';
+role.textContent='Role: '+String(user.role||'user').toUpperCase();
 
+const status=document.createElement('span');
+status.className='status';
+status.textContent='Status: '+String(user.approval_status||'pending').toUpperCase();
+
+item.append(name,email,role,status);
+
+const controls=document.createElement('div');
+controls.className='user-controls';
+
+// Do not allow admin to change their own account.
+const isSelf=user.user_id===currentUser.id;
+const isAdmin=user.role==='admin';
+
+if(!isSelf && !isAdmin){
+if(user.approval_status==='pending'||user.approval_status==='rejected'||user.approval_status==='blocked'){
 const approve=document.createElement('button');
 approve.className='approve';
 approve.textContent='Approve';
+approve.addEventListener('click',()=>updateUser(user.user_id,{approval_status:'approved'},'Approve this user?'));
+controls.appendChild(approve);
+}
+}
 
-approve.addEventListener('click',()=>changeUserStatus(user.user_id,'approved',approve));
-
+if(!isSelf && user.approval_status!=='rejected' && user.approval_status!=='blocked' && !isAdmin){
 const reject=document.createElement('button');
 reject.className='reject';
 reject.textContent='Reject';
+reject.addEventListener('click',()=>updateUser(user.user_id,{approval_status:'rejected'},'Reject this user?'));
+controls.appendChild(reject);
+}
 
-reject.addEventListener('click',()=>changeUserStatus(user.user_id,'rejected',reject));
+if(!isSelf && !isAdmin && user.approval_status==='approved'){
+const block=document.createElement('button');
+block.className='block';
+block.textContent='Block';
+block.addEventListener('click',()=>updateUser(user.user_id,{approval_status:'blocked'},'Block this user?'));
+controls.appendChild(block);
+}
 
-item.append(name,email,status,approve,reject);
-$('pendingList').appendChild(item);
+if(!isSelf && !isAdmin && user.approval_status==='blocked'){
+const unblock=document.createElement('button');
+unblock.className='unblock';
+unblock.textContent='Unblock';
+unblock.addEventListener('click',()=>updateUser(user.user_id,{approval_status:'approved'},'Unblock this user?'));
+controls.appendChild(unblock);
+}
+
+// Only an approved user can be promoted to admin.
+if(!isSelf && !isAdmin && user.approval_status==='approved'){
+const makeAdmin=document.createElement('button');
+makeAdmin.className='admin-btn';
+makeAdmin.textContent='Make Admin';
+makeAdmin.addEventListener('click',()=>updateUser(user.user_id,{role:'admin'},'Make this user an Admin?'));
+controls.appendChild(makeAdmin);
+}
+
+// Admin can be demoted to normal user, except own account.
+if(!isSelf && isAdmin){
+const makeUser=document.createElement('button');
+makeUser.className='admin-btn';
+makeUser.textContent='Make User';
+makeUser.addEventListener('click',()=>updateUser(user.user_id,{role:'user'},'Change this Admin to a normal User?'));
+controls.appendChild(makeUser);
+}
+
+if(controls.children.length===0){
+const note=document.createElement('p');
+note.className='small';
+note.textContent=isSelf?'Your own Admin account cannot be changed here.':'No action available for this account.';
+item.appendChild(note);
+}else{
+item.appendChild(controls);
+}
+
+list.appendChild(item);
 });
 }
 
-// ADMIN: APPROVE OR REJECT
-async function changeUserStatus(userId,status,button){
+// UPDATE USER - ADMIN ONLY
+async function updateUser(userId,changes,confirmation){
+if(currentRole!=='admin')return;
+if(userId===currentUser.id){
+alert('You cannot change your own Admin account here.');
+return;
+}
 
-if(currentRole!=='admin') return;
-
-const action=status==='approved'?'approve':'reject';
-
-if(!confirm('Are you sure you want to '+action+' this user?')) return;
-
-button.disabled=true;
+if(!confirm(confirmation))return;
 
 const {error}=await supabase
 .from('user_roles')
-.update({approval_status:status})
+.update(changes)
 .eq('user_id',userId);
-
-button.disabled=false;
 
 if(error){
 alert('Update Error: '+error.message);
 return;
 }
 
-alert('User '+action+'d successfully.');
-await loadPendingUsers();
+alert('User updated successfully.');
+await loadAllUsers();
 }
+
+// USER SEARCH AND FILTER
+$('userSearch').addEventListener('input',renderUsers);
+$('userStatusFilter').addEventListener('change',renderUsers);
 
 // STATISTICS
 function updateStatistics(){
-
 const outlets=new Set(
 allDocuments.map(d=>(d.outlet_name||'').trim().toLowerCase()).filter(Boolean)
 );
-
-const categories=new Set(
-allDocuments.map(d=>d.category).filter(Boolean)
-);
+const categories=new Set(allDocuments.map(d=>d.category).filter(Boolean));
 
 $('totalDocuments').textContent=allDocuments.length;
 $('totalOutlets').textContent=outlets.size;
@@ -486,12 +527,11 @@ const item=document.createElement('div');
 item.className='recent-item';
 
 const name=document.createElement('strong');
-name.textContent=doc.document_name || doc.file_name || 'Document';
+name.textContent=doc.document_name||doc.file_name||'Document';
 
 const info=document.createElement('p');
 info.className='small';
-info.textContent=
-'P-Number: '+(doc.project_number||'-')+
+info.textContent='P-Number: '+(doc.project_number||'-')+
 ' | Outlet: '+(doc.outlet_name||'-')+
 ' | Category: '+(doc.category||'-');
 
@@ -502,8 +542,7 @@ recent.appendChild(item);
 
 // LOAD DOCUMENTS
 async function loadDocuments(){
-
-if(currentRole!=='admin' && currentRole!=='user') return;
+if(currentRole!=='admin'&&currentRole!=='user')return;
 
 $('listMessage').textContent='Loading documents...';
 
@@ -525,7 +564,6 @@ displayDocuments(allDocuments);
 
 // DISPLAY DOCUMENTS
 function displayDocuments(documents){
-
 const list=$('documentList');
 list.replaceChildren();
 
@@ -537,17 +575,15 @@ return;
 $('listMessage').textContent='Showing Documents: '+documents.length;
 
 documents.forEach(doc=>{
-
 const card=document.createElement('div');
 card.className='doc';
 
 const title=document.createElement('h3');
-title.textContent=doc.document_name || doc.file_name || 'Document';
+title.textContent=doc.document_name||doc.file_name||'Document';
 
 const details=document.createElement('p');
 details.className='small';
-details.textContent=
-'Category: '+(doc.category||'-')+
+details.textContent='Category: '+(doc.category||'-')+
 ' | P-Number: '+(doc.project_number||'-')+
 ' | Outlet: '+(doc.outlet_name||'-')+
 ' | Size: '+formatSize(doc.file_size||0);
@@ -564,8 +600,7 @@ download.disabled=true;
 download.textContent='Please wait...';
 
 const {data,error}=await supabase.storage
-.from(BUCKET)
-.createSignedUrl(doc.file_path,60);
+.from(BUCKET).createSignedUrl(doc.file_path,60);
 
 download.disabled=false;
 download.textContent='Download';
@@ -591,7 +626,7 @@ del.className='delete';
 del.textContent='Delete';
 
 del.addEventListener('click',async()=>{
-if(!confirm('Are you sure you want to delete this document?')) return;
+if(!confirm('Are you sure you want to delete this document?'))return;
 
 del.disabled=true;
 
@@ -653,8 +688,7 @@ $('uploadMessage').textContent='';
 const path=currentUser.id+'/'+crypto.randomUUID()+'-'+safeName(file.name);
 
 const {error:uploadError}=await supabase.storage
-.from(BUCKET)
-.upload(path,file,{upsert:false});
+.from(BUCKET).upload(path,file,{upsert:false});
 
 if(uploadError){
 $('uploadMessage').textContent='Upload Error: '+uploadError.message;
@@ -689,33 +723,19 @@ $('uploadMessage').textContent='Document uploaded successfully!';
 $('uploadForm').reset();
 button.disabled=false;
 button.textContent='Upload Document';
-
 await loadDocuments();
 });
 
-// SEARCH
+// DOCUMENT SEARCH
 function searchDocuments(){
-
 const query=$('searchInput').value.trim().toLowerCase();
 const category=$('categoryFilter').value;
 
 const filtered=allDocuments.filter(doc=>{
-
-const values=[
-doc.document_name,
-doc.file_name,
-doc.category,
-doc.project_number,
-doc.outlet_name
-];
-
-const matchesText=!query || values.some(value=>
-String(value||'').toLowerCase().includes(query)
-);
-
-const matchesCategory=!category || doc.category===category;
-
-return matchesText && matchesCategory;
+const values=[doc.document_name,doc.file_name,doc.category,doc.project_number,doc.outlet_name];
+const matchesText=!query||values.some(value=>String(value||'').toLowerCase().includes(query));
+const matchesCategory=!category||doc.category===category;
+return matchesText&&matchesCategory;
 });
 
 displayDocuments(filtered);
@@ -737,6 +757,8 @@ return;
 
 currentUser=null;
 currentRole=null;
+allUsers=[];
+allDocuments=[];
 $('password').value='';
 showLogin();
 $('message').textContent='Logged out successfully.';
@@ -750,9 +772,11 @@ await showDashboard(sessionData.session.user);
 }
 
 supabase.auth.onAuthStateChange((event,session)=>{
-if(event==='SIGNED_OUT' || !session){
+if(event==='SIGNED_OUT'||!session){
 currentUser=null;
 currentRole=null;
+allUsers=[];
+allDocuments=[];
 showLogin();
 }
 });
