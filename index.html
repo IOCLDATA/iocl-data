@@ -111,7 +111,12 @@ label{font-weight:bold}
 <p class="filter-note">Select a district to view its documents, outlets, statistics and recent uploads.</p>
 <p id="districtMessage" class="small"></p>
 </div>
-
+<label>Select RO Name (Optional)</label>
+<select id="roFilter">
+<option value="">All RO Names</option>
+</select>
+<p class="filter-note">Select an RO to view only that outlet's documents.</p>
+  
 <div class="stats">
 <div class="stat"><h3>Total Documents</h3><strong id="totalDocuments">0</strong></div>
 <div class="stat"><h3>Total Outlets</h3><strong id="totalOutlets">0</strong></div>
@@ -188,6 +193,7 @@ let allUsers=[];
 let selectedFiles=[];
 let allROs=[];
 let selectedDistrict='';
+let selectedRO='';  
 
 const $=id=>document.getElementById(id);
 
@@ -371,21 +377,63 @@ option.textContent=district;
 filter.appendChild(option);
 });
 
+populateROFilter();
+
 $('districtMessage').textContent=
 'Districts loaded: '+districts.length+' | RO Records loaded: '+allROs.length;
 }
 
+function populateROFilter(){
+const filter=$('roFilter');
+filter.replaceChildren();
+
+const allOption=document.createElement('option');
+allOption.value='';
+allOption.textContent='All RO Names';
+filter.appendChild(allOption);
+
+const matching=allROs.filter(ro=>
+!selectedDistrict ||
+(ro.district||'').trim()===selectedDistrict
+);
+
+const seen=new Set();
+
+matching.forEach(ro=>{
+const name=(ro.ro_name||'').trim();
+
+if(!name || seen.has(name.toLowerCase())) return;
+
+seen.add(name.toLowerCase());
+
+const option=document.createElement('option');
+option.value=name;
+option.textContent=name;
+filter.appendChild(option);
+});
+
+filter.value=selectedRO;
+}
+
 $('districtFilter').addEventListener('change',()=>{
 selectedDistrict=$('districtFilter').value;
+selectedRO='';
+$('roFilter').value='';
+populateROFilter();
+updateStatistics();
+searchDocuments();
+});
+
+$('roFilter').addEventListener('change',()=>{
+selectedRO=$('roFilter').value;
 updateStatistics();
 searchDocuments();
 });
 
 function getDistrictDocuments(){
-if(!selectedDistrict)return allDocuments;
-
 return allDocuments.filter(doc=>
-(doc.district||'').trim()===selectedDistrict
+(!selectedDistrict||(doc.district||'').trim()===selectedDistrict) &&
+(!selectedRO||(doc.outlet_name||'').trim()===selectedRO)
 );
 }
 
