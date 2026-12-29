@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -40,8 +41,11 @@ label{font-weight:bold}
 .bulk-file-card label{display:block;margin-top:8px}
 .bulk-file-card input,.bulk-file-card select{margin-bottom:8px}
 .file-status{font-size:13px;margin-top:6px;overflow-wrap:anywhere}
+.filter-card{border-left:5px solid #173b70}
+.filter-card label{display:block;margin-top:8px}
+.filter-note{font-size:13px;color:#666;margin:0}
 @media(max-width:800px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.grid{grid-template-columns:1fr}.container{width:96%}}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.container{width:96%}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -49,6 +53,7 @@ label{font-weight:bold}
 <h1>IOCL DATA</h1>
 <p>Indian Oil Document Management System</p>
 </header>
+
 <div class="container">
 <div class="card" id="loginBox">
 <h2>Login to IOCL DATA</h2>
@@ -87,9 +92,24 @@ label{font-weight:bold}
 <p class="small">Admin can approve, reject, block, unblock and manage user roles.</p>
 <input type="text" id="userSearch" placeholder="Search by name or email">
 <select id="userStatusFilter">
-<option value="">All User Statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="blocked">Blocked</option>
+<option value="">All User Statuses</option>
+<option value="pending">Pending</option>
+<option value="approved">Approved</option>
+<option value="rejected">Rejected</option>
+<option value="blocked">Blocked</option>
 </select>
-<p id="usersMessage"></p><div id="usersList"></div>
+<p id="usersMessage"></p>
+<div id="usersList"></div>
+</div>
+
+<div class="card filter-card">
+<h2 class="section-title">District Wise Dashboard</h2>
+<label>Select District</label>
+<select id="districtFilter">
+<option value="">All Districts</option>
+</select>
+<p class="filter-note">Select a district to view its documents, outlets, statistics and recent uploads.</p>
+<p id="districtMessage" class="small"></p>
 </div>
 
 <div class="stats">
@@ -99,11 +119,14 @@ label{font-weight:bold}
 <div class="stat"><h3>Recent Uploads</h3><strong id="recentUploads">0</strong></div>
 </div>
 
-<div class="card"><h2 class="section-title">Recent Uploads</h2><div id="recentList"></div></div>
+<div class="card">
+<h2 class="section-title">Recent Uploads</h2>
+<div id="recentList"></div>
+</div>
 
 <div class="card" id="uploadCard" style="display:none">
 <h2 class="section-title">Bulk Document Upload</h2>
-<p class="small">Select multiple files. Enter separate details for each document. Maximum 50 MB per file.</p>
+<p class="small">Select multiple files. Select District and matching RO separately for every document. Maximum 50 MB per file.</p>
 <label>Select Multiple Documents</label>
 <input type="file" id="bulkFileInput" multiple>
 <div id="bulkFileDetails"></div>
@@ -118,10 +141,20 @@ label{font-weight:bold}
 <label>Filter by Category</label>
 <select id="categoryFilter">
 <option value="">All Categories</option>
-<option>IOCL Petrol Pump Drawings</option><option>PESO Applications</option><option>PESO Licenses</option><option>CNG Station Drawings</option><option>Hydrotesting Certificates</option><option>Tank Documents</option><option>Pipeline Drawings</option><option>IOCL Work Orders</option><option>Other Documents</option>
+<option>IOCL Petrol Pump Drawings</option>
+<option>PESO Applications</option>
+<option>PESO Licenses</option>
+<option>CNG Station Drawings</option>
+<option>Hydrotesting Certificates</option>
+<option>Tank Documents</option>
+<option>Pipeline Drawings</option>
+<option>IOCL Work Orders</option>
+<option>Other Documents</option>
 </select>
-<button id="searchButton">Search</button><button id="refreshButton">Refresh List</button>
-<p id="listMessage"></p><div id="documentList"></div>
+<button id="searchButton">Search</button>
+<button id="refreshButton">Refresh List</button>
+<p id="listMessage"></p>
+<div id="documentList"></div>
 </div>
 </div>
 </div>
@@ -133,268 +166,914 @@ const SUPABASE_URL='https://wrfvqedevvharymurhyg.supabase.co';
 const SUPABASE_KEY='sb_publishable_smKh6W7fbMWavQKCc9mdCg_vMG1ikgn';
 const BUCKET='iocl document';
 const MAX_FILE_SIZE=50*1024*1024;
-const CATEGORIES=['IOCL Petrol Pump Drawings','PESO Applications','PESO Licenses','CNG Station Drawings','Hydrotesting Certificates','Tank Documents','Pipeline Drawings','IOCL Work Orders','Other Documents'];
+
+const CATEGORIES=[
+'IOCL Petrol Pump Drawings',
+'PESO Applications',
+'PESO Licenses',
+'CNG Station Drawings',
+'Hydrotesting Certificates',
+'Tank Documents',
+'Pipeline Drawings',
+'IOCL Work Orders',
+'Other Documents'
+];
+
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
-let currentUser=null,currentRole=null,allDocuments=[],allUsers=[],selectedFiles=[];
+
+let currentUser=null;
+let currentRole=null;
+let allDocuments=[];
+let allUsers=[];
+let selectedFiles=[];
+let allROs=[];
+let selectedDistrict='';
 
 const $=id=>document.getElementById(id);
-function showLogin(){
-$('loginBox').style.display='block';$('registerBox').style.display='none';$('dashboard').style.display='none';
+
+function safeName(name){
+return name.replace(/[^a-zA-Z0-9._-]/g,'_');
 }
-function safeName(name){return name.replace(/[^a-zA-Z0-9._-]/g,'_');}
+
 function formatSize(bytes){
 if(bytes<1024)return bytes+' B';
 if(bytes<1048576)return (bytes/1024).toFixed(1)+' KB';
 return (bytes/1048576).toFixed(2)+' MB';
 }
 
+function showLogin(){
+$('loginBox').style.display='block';
+$('registerBox').style.display='none';
+$('dashboard').style.display='none';
+}
+
 $('showRegister').addEventListener('click',()=>{
-$('loginBox').style.display='none';$('registerBox').style.display='block';$('registerMessage').textContent='';
+$('loginBox').style.display='none';
+$('registerBox').style.display='block';
+$('registerMessage').textContent='';
 });
+
 $('showLogin').addEventListener('click',()=>{
-$('registerBox').style.display='none';$('loginBox').style.display='block';$('message').textContent='';
+$('registerBox').style.display='none';
+$('loginBox').style.display='block';
+$('message').textContent='';
 });
 
 $('registerForm').addEventListener('submit',async event=>{
 event.preventDefault();
-const button=$('registerButton');button.disabled=true;button.textContent='Creating Account...';
-const fullName=$('fullName').value.trim(),email=$('registerEmail').value.trim(),password=$('registerPassword').value;
-const {data,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:fullName}}});
-button.disabled=false;button.textContent='Create Account';
-if(error){$('registerMessage').textContent='Registration Error: '+error.message;return;}
-$('registerForm').reset();if(data.session)await supabase.auth.signOut();
-$('registerMessage').textContent='Registration successful! Your account is PENDING Admin Approval. Please confirm your email if email confirmation is enabled.';
+
+const button=$('registerButton');
+button.disabled=true;
+button.textContent='Creating Account...';
+
+const fullName=$('fullName').value.trim();
+const email=$('registerEmail').value.trim();
+const password=$('registerPassword').value;
+
+const {data,error}=await supabase.auth.signUp({
+email,
+password,
+options:{data:{full_name:fullName}}
+});
+
+button.disabled=false;
+button.textContent='Create Account';
+
+if(error){
+$('registerMessage').textContent='Registration Error: '+error.message;
+return;
+}
+
+$('registerForm').reset();
+
+if(data.session)await supabase.auth.signOut();
+
+$('registerMessage').textContent=
+'Registration successful! Your account is PENDING Admin Approval. Please confirm your email if email confirmation is enabled.';
 });
 
 $('loginForm').addEventListener('submit',async event=>{
 event.preventDefault();
-const button=$('loginButton');button.disabled=true;button.textContent='Please wait...';$('message').textContent='';
-const {data,error}=await supabase.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
-button.disabled=false;button.textContent='Login';
-if(error){$('message').textContent=error.message;return;}
+
+const button=$('loginButton');
+button.disabled=true;
+button.textContent='Please wait...';
+$('message').textContent='';
+
+const {data,error}=await supabase.auth.signInWithPassword({
+email:$('email').value.trim(),
+password:$('password').value
+});
+
+button.disabled=false;
+button.textContent='Login';
+
+if(error){
+$('message').textContent=error.message;
+return;
+}
+
 await showDashboard(data.user);
 });
 
 async function showDashboard(user){
-const {data,error}=await supabase.from('user_roles').select('role,approval_status').eq('user_id',user.id).maybeSingle();
-if(error){$('message').textContent='Role Error: '+error.message;await supabase.auth.signOut();return;}
-if(!data){$('message').textContent='Your account role was not found. Contact Admin.';await supabase.auth.signOut();return;}
-if(data.approval_status!=='approved'){
-const status=data.approval_status||'pending';await supabase.auth.signOut();showLogin();
-$('message').textContent=status==='rejected'?'Your account has been rejected by Admin. Please contact Admin.':status==='blocked'?'Your account has been blocked by Admin.':'Your account is PENDING Admin Approval. You cannot access documents yet.';
+const {data,error}=await supabase
+.from('user_roles')
+.select('role,approval_status')
+.eq('user_id',user.id)
+.maybeSingle();
+
+if(error){
+$('message').textContent='Role Error: '+error.message;
+await supabase.auth.signOut();
 return;
 }
-if(data.role!=='admin'&&data.role!=='user'){$('message').textContent='Invalid user role.';await supabase.auth.signOut();return;}
-currentUser=user;currentRole=data.role;
-$('loginBox').style.display='none';$('registerBox').style.display='none';$('dashboard').style.display='block';
-$('welcome').textContent='Welcome: '+user.email;$('role').textContent='Your Role: '+data.role.toUpperCase();
-$('uploadCard').style.display=data.role==='admin'?'block':'none';$('usersCard').style.display=data.role==='admin'?'block':'none';
+
+if(!data){
+$('message').textContent='Your account role was not found. Contact Admin.';
+await supabase.auth.signOut();
+return;
+}
+
+if(data.approval_status!=='approved'){
+const status=data.approval_status||'pending';
+await supabase.auth.signOut();
+showLogin();
+
+$('message').textContent=
+status==='rejected'
+?'Your account has been rejected by Admin. Please contact Admin.'
+:status==='blocked'
+?'Your account has been blocked by Admin.'
+:'Your account is PENDING Admin Approval. You cannot access documents yet.';
+return;
+}
+
+if(data.role!=='admin'&&data.role!=='user'){
+$('message').textContent='Invalid user role.';
+await supabase.auth.signOut();
+return;
+}
+
+currentUser=user;
+currentRole=data.role;
+
+$('loginBox').style.display='none';
+$('registerBox').style.display='none';
+$('dashboard').style.display='block';
+
+$('welcome').textContent='Welcome: '+user.email;
+$('role').textContent='Your Role: '+data.role.toUpperCase();
+
+$('uploadCard').style.display=data.role==='admin'?'block':'none';
+$('usersCard').style.display=data.role==='admin'?'block':'none';
+
 if(data.role==='admin')await loadAllUsers();
+
+await loadROMaster();
 await loadDocuments();
+}
+
+async function loadROMaster(){
+$('districtMessage').textContent='Loading District and RO Master...';
+
+const {data,error}=await supabase
+.from('ro_master')
+.select('id,district,ro_name,sap_code,taluka')
+.order('district',{ascending:true})
+.order('ro_name',{ascending:true})
+.limit(2000);
+
+if(error){
+$('districtMessage').textContent='RO Master Error: '+error.message;
+allROs=[];
+return;
+}
+
+allROs=data||[];
+
+const districts=[...new Set(
+allROs.map(ro=>(ro.district||'').trim()).filter(Boolean)
+)].sort((a,b)=>a.localeCompare(b));
+
+const filter=$('districtFilter');
+filter.replaceChildren();
+
+const allOption=document.createElement('option');
+allOption.value='';
+allOption.textContent='All Districts';
+filter.appendChild(allOption);
+
+districts.forEach(district=>{
+const option=document.createElement('option');
+option.value=district;
+option.textContent=district;
+filter.appendChild(option);
+});
+
+$('districtMessage').textContent=
+'Districts loaded: '+districts.length+' | RO Records loaded: '+allROs.length;
+}
+
+$('districtFilter').addEventListener('change',()=>{
+selectedDistrict=$('districtFilter').value;
+updateStatistics();
+searchDocuments();
+});
+
+function getDistrictDocuments(){
+if(!selectedDistrict)return allDocuments;
+
+return allDocuments.filter(doc=>
+(doc.district||'').trim()===selectedDistrict
+);
 }
 
 async function loadAllUsers(){
 if(currentRole!=='admin')return;
-$('usersMessage').textContent='Loading users...';$('usersList').replaceChildren();
-const {data,error}=await supabase.from('user_roles').select('user_id,email,full_name,role,approval_status').order('email',{ascending:true});
-if(error){$('usersMessage').textContent='Error loading users: '+error.message;return;}
-allUsers=data||[];renderUsers();
+
+$('usersMessage').textContent='Loading users...';
+$('usersList').replaceChildren();
+
+const {data,error}=await supabase
+.from('user_roles')
+.select('user_id,email,full_name,role,approval_status')
+.order('email',{ascending:true});
+
+if(error){
+$('usersMessage').textContent='Error loading users: '+error.message;
+return;
 }
+
+allUsers=data||[];
+renderUsers();
+}
+
 function renderUsers(){
-const list=$('usersList');list.replaceChildren();
-const query=$('userSearch').value.trim().toLowerCase(),statusFilter=$('userStatusFilter').value;
-const filtered=allUsers.filter(user=>(user.full_name||'').toLowerCase().includes(query)||(user.email||'').toLowerCase().includes(query)).filter(user=>!statusFilter||user.approval_status===statusFilter);
+const list=$('usersList');
+list.replaceChildren();
+
+const query=$('userSearch').value.trim().toLowerCase();
+const statusFilter=$('userStatusFilter').value;
+
+const filtered=allUsers
+.filter(user=>
+(user.full_name||'').toLowerCase().includes(query)||
+(user.email||'').toLowerCase().includes(query)
+)
+.filter(user=>!statusFilter||user.approval_status===statusFilter);
+
 $('usersMessage').textContent='Showing '+filtered.length+' of '+allUsers.length+' user(s).';
-if(!filtered.length){list.textContent='No users found.';return;}
+
+if(!filtered.length){
+list.textContent='No users found.';
+return;
+}
+
 filtered.forEach(user=>{
-const item=document.createElement('div');item.className='user-item';
-const name=document.createElement('strong');name.textContent=user.full_name||'Name not provided';
-const email=document.createElement('p');email.className='small';email.textContent=user.email||'Email not available';
-const role=document.createElement('p');role.className='small';role.textContent='Role: '+String(user.role||'user').toUpperCase();
-const status=document.createElement('span');status.className='status';status.textContent='Status: '+String(user.approval_status||'pending').toUpperCase();
+const item=document.createElement('div');
+item.className='user-item';
+
+const name=document.createElement('strong');
+name.textContent=user.full_name||'Name not provided';
+
+const email=document.createElement('p');
+email.className='small';
+email.textContent=user.email||'Email not available';
+
+const role=document.createElement('p');
+role.className='small';
+role.textContent='Role: '+String(user.role||'user').toUpperCase();
+
+const status=document.createElement('span');
+status.className='status';
+status.textContent='Status: '+String(user.approval_status||'pending').toUpperCase();
+
 item.append(name,email,role,status);
-const controls=document.createElement('div');controls.className='user-controls';
-const isSelf=user.user_id===currentUser.id,isAdmin=user.role==='admin';
-if(!isSelf&&!isAdmin&&(user.approval_status==='pending'||user.approval_status==='rejected'||user.approval_status==='blocked')){
-const b=document.createElement('button');b.className='approve';b.textContent='Approve';b.addEventListener('click',()=>updateUser(user.user_id,{approval_status:'approved'},'Approve this user?'));controls.appendChild(b);
+
+const controls=document.createElement('div');
+controls.className='user-controls';
+
+const isSelf=user.user_id===currentUser.id;
+const isAdmin=user.role==='admin';
+
+if(!isSelf&&!isAdmin&&
+(user.approval_status==='pending'||
+user.approval_status==='rejected'||
+user.approval_status==='blocked')){
+const b=document.createElement('button');
+b.className='approve';
+b.textContent='Approve';
+b.addEventListener('click',()=>updateUser(
+user.user_id,{approval_status:'approved'},'Approve this user?'
+));
+controls.appendChild(b);
 }
-if(!isSelf&&user.approval_status!=='rejected'&&user.approval_status!=='blocked'&&!isAdmin){
-const b=document.createElement('button');b.className='reject';b.textContent='Reject';b.addEventListener('click',()=>updateUser(user.user_id,{approval_status:'rejected'},'Reject this user?'));controls.appendChild(b);
+
+if(!isSelf&&user.approval_status!=='rejected'&&
+user.approval_status!=='blocked'&&!isAdmin){
+const b=document.createElement('button');
+b.className='reject';
+b.textContent='Reject';
+b.addEventListener('click',()=>updateUser(
+user.user_id,{approval_status:'rejected'},'Reject this user?'
+));
+controls.appendChild(b);
 }
+
 if(!isSelf&&!isAdmin&&user.approval_status==='approved'){
-const b=document.createElement('button');b.className='block';b.textContent='Block';b.addEventListener('click',()=>updateUser(user.user_id,{approval_status:'blocked'},'Block this user?'));controls.appendChild(b);
-const a=document.createElement('button');a.className='admin-btn';a.textContent='Make Admin';a.addEventListener('click',()=>updateUser(user.user_id,{role:'admin'},'Make this user an Admin?'));controls.appendChild(a);
+const b=document.createElement('button');
+b.className='block';
+b.textContent='Block';
+b.addEventListener('click',()=>updateUser(
+user.user_id,{approval_status:'blocked'},'Block this user?'
+));
+controls.appendChild(b);
+
+const a=document.createElement('button');
+a.className='admin-btn';
+a.textContent='Make Admin';
+a.addEventListener('click',()=>updateUser(
+user.user_id,{role:'admin'},'Make this user an Admin?'
+));
+controls.appendChild(a);
 }
+
 if(!isSelf&&!isAdmin&&user.approval_status==='blocked'){
-const b=document.createElement('button');b.className='unblock';b.textContent='Unblock';b.addEventListener('click',()=>updateUser(user.user_id,{approval_status:'approved'},'Unblock this user?'));controls.appendChild(b);
+const b=document.createElement('button');
+b.className='unblock';
+b.textContent='Unblock';
+b.addEventListener('click',()=>updateUser(
+user.user_id,{approval_status:'approved'},'Unblock this user?'
+));
+controls.appendChild(b);
 }
+
 if(!isSelf&&isAdmin){
-const b=document.createElement('button');b.className='admin-btn';b.textContent='Make User';b.addEventListener('click',()=>updateUser(user.user_id,{role:'user'},'Change this Admin to a normal User?'));controls.appendChild(b);
+const b=document.createElement('button');
+b.className='admin-btn';
+b.textContent='Make User';
+b.addEventListener('click',()=>updateUser(
+user.user_id,{role:'user'},'Change this Admin to a normal User?'
+));
+controls.appendChild(b);
 }
-if(!controls.children.length){const note=document.createElement('p');note.className='small';note.textContent=isSelf?'Your own Admin account cannot be changed here.':'No action available for this account.';item.appendChild(note);}else item.appendChild(controls);
+
+if(!controls.children.length){
+const note=document.createElement('p');
+note.className='small';
+note.textContent=isSelf
+?'Your own Admin account cannot be changed here.'
+:'No action available for this account.';
+item.appendChild(note);
+}else{
+item.appendChild(controls);
+}
+
 list.appendChild(item);
 });
 }
+
 async function updateUser(userId,changes,confirmation){
-if(currentRole!=='admin')return;if(userId===currentUser.id){alert('You cannot change your own Admin account here.');return;}
-if(!confirm(confirmation))return;
-const {error}=await supabase.from('user_roles').update(changes).eq('user_id',userId);
-if(error){alert('Update Error: '+error.message);return;}
-alert('User updated successfully.');await loadAllUsers();
+if(currentRole!=='admin')return;
+
+if(userId===currentUser.id){
+alert('You cannot change your own Admin account here.');
+return;
 }
-$('userSearch').addEventListener('input',renderUsers);$('userStatusFilter').addEventListener('change',renderUsers);
+
+if(!confirm(confirmation))return;
+
+const {error}=await supabase
+.from('user_roles')
+.update(changes)
+.eq('user_id',userId);
+
+if(error){
+alert('Update Error: '+error.message);
+return;
+}
+
+alert('User updated successfully.');
+await loadAllUsers();
+}
+
+$('userSearch').addEventListener('input',renderUsers);
+$('userStatusFilter').addEventListener('change',renderUsers);
 
 function updateStatistics(){
-const outlets=new Set(allDocuments.map(d=>(d.outlet_name||'').trim().toLowerCase()).filter(Boolean));
-const categories=new Set(allDocuments.map(d=>d.category).filter(Boolean));
-$('totalDocuments').textContent=allDocuments.length;$('totalOutlets').textContent=outlets.size;$('totalCategories').textContent=categories.size;$('recentUploads').textContent=Math.min(allDocuments.length,10);
-const recent=$('recentList');recent.replaceChildren();
-if(!allDocuments.length){recent.textContent='No recent documents.';return;}
-allDocuments.slice(0,10).forEach(doc=>{
-const item=document.createElement('div');item.className='recent-item';
-const name=document.createElement('strong');name.textContent=doc.document_name||doc.file_name||'Document';
-const info=document.createElement('p');info.className='small';info.textContent='P-Number: '+(doc.project_number||'-')+' | Outlet: '+(doc.outlet_name||'-')+' | Category: '+(doc.category||'-');
-item.append(name,info);recent.appendChild(item);
+const documents=getDistrictDocuments();
+
+const outlets=new Set(
+documents.map(d=>(d.outlet_name||'').trim().toLowerCase()).filter(Boolean)
+);
+
+const categories=new Set(
+documents.map(d=>d.category).filter(Boolean)
+);
+
+$('totalDocuments').textContent=documents.length;
+$('totalOutlets').textContent=outlets.size;
+$('totalCategories').textContent=categories.size;
+$('recentUploads').textContent=Math.min(documents.length,10);
+
+const recent=$('recentList');
+recent.replaceChildren();
+
+if(!documents.length){
+recent.textContent='No recent documents.';
+return;
+}
+
+documents.slice(0,10).forEach(doc=>{
+const item=document.createElement('div');
+item.className='recent-item';
+
+const name=document.createElement('strong');
+name.textContent=doc.document_name||doc.file_name||'Document';
+
+const info=document.createElement('p');
+info.className='small';
+info.textContent=
+'District: '+(doc.district||'Not Assigned')+
+' | P-Number: '+(doc.project_number||'-')+
+' | Outlet: '+(doc.outlet_name||'-')+
+' | Category: '+(doc.category||'-');
+
+item.append(name,info);
+recent.appendChild(item);
 });
 }
+
 async function loadDocuments(){
 if(currentRole!=='admin'&&currentRole!=='user')return;
+
 $('listMessage').textContent='Loading documents...';
-const {data,error}=await supabase.from('documents').select('*').order('created_at',{ascending:false}).limit(500);
-if(error){$('listMessage').textContent='Error: '+error.message;return;}
-allDocuments=data||[];updateStatistics();displayDocuments(allDocuments);
+
+const {data,error}=await supabase
+.from('documents')
+.select('*')
+.order('created_at',{ascending:false})
+.limit(500);
+
+if(error){
+$('listMessage').textContent='Error: '+error.message;
+return;
 }
+
+allDocuments=data||[];
+updateStatistics();
+searchDocuments();
+}
+
 function displayDocuments(documents){
-const list=$('documentList');list.replaceChildren();
-if(!documents.length){$('listMessage').textContent='No documents found.';return;}
+const list=$('documentList');
+list.replaceChildren();
+
+if(!documents.length){
+$('listMessage').textContent='No documents found.';
+return;
+}
+
 $('listMessage').textContent='Showing Documents: '+documents.length;
+
 documents.forEach(doc=>{
-const card=document.createElement('div');card.className='doc';
-const title=document.createElement('h3');title.textContent=doc.document_name||doc.file_name||'Document';
-const details=document.createElement('p');details.className='small';details.textContent='Category: '+(doc.category||'-')+' | P-Number: '+(doc.project_number||'-')+' | Outlet: '+(doc.outlet_name||'-')+' | Size: '+formatSize(doc.file_size||0);
-const actions=document.createElement('div');actions.className='actions';
-const download=document.createElement('button');download.className='download';download.textContent='Download';
+const card=document.createElement('div');
+card.className='doc';
+
+const title=document.createElement('h3');
+title.textContent=doc.document_name||doc.file_name||'Document';
+
+const details=document.createElement('p');
+details.className='small';
+details.textContent=
+'District: '+(doc.district||'Not Assigned')+
+' | Category: '+(doc.category||'-')+
+' | P-Number: '+(doc.project_number||'-')+
+' | Outlet: '+(doc.outlet_name||'-')+
+' | Size: '+formatSize(doc.file_size||0);
+
+const actions=document.createElement('div');
+actions.className='actions';
+
+const download=document.createElement('button');
+download.className='download';
+download.textContent='Download';
+
 download.addEventListener('click',async()=>{
-download.disabled=true;download.textContent='Please wait...';
-const {data,error}=await supabase.storage.from(BUCKET).createSignedUrl(doc.file_path,60);
-download.disabled=false;download.textContent='Download';
-if(error){alert('Download Error: '+error.message);return;}
-const link=document.createElement('a');link.href=data.signedUrl;link.download=doc.file_name||'document';document.body.appendChild(link);link.click();link.remove();
+download.disabled=true;
+download.textContent='Please wait...';
+
+const {data,error}=await supabase.storage
+.from(BUCKET)
+.createSignedUrl(doc.file_path,60);
+
+download.disabled=false;
+download.textContent='Download';
+
+if(error){
+alert('Download Error: '+error.message);
+return;
+}
+
+const link=document.createElement('a');
+link.href=data.signedUrl;
+link.download=doc.file_name||'document';
+document.body.appendChild(link);
+link.click();
+link.remove();
 });
+
 actions.appendChild(download);
+
 if(currentRole==='admin'){
-const del=document.createElement('button');del.className='delete';del.textContent='Delete';
+const del=document.createElement('button');
+del.className='delete';
+del.textContent='Delete';
+
 del.addEventListener('click',async()=>{
-if(!confirm('Are you sure you want to delete this document?'))return;del.disabled=true;
-const {error:storageError}=await supabase.storage.from(BUCKET).remove([doc.file_path]);
-if(storageError){alert('File Delete Error: '+storageError.message);del.disabled=false;return;}
-const {error:dbError}=await supabase.from('documents').delete().eq('id',doc.id);
-if(dbError){alert('Record Delete Error: '+dbError.message);del.disabled=false;return;}
+if(!confirm('Are you sure you want to delete this document?'))return;
+
+del.disabled=true;
+
+const {error:storageError}=await supabase.storage
+.from(BUCKET)
+.remove([doc.file_path]);
+
+if(storageError){
+alert('File Delete Error: '+storageError.message);
+del.disabled=false;
+return;
+}
+
+const {error:dbError}=await supabase
+.from('documents')
+.delete()
+.eq('id',doc.id);
+
+if(dbError){
+alert('Record Delete Error: '+dbError.message);
+del.disabled=false;
+return;
+}
+
 await loadDocuments();
 });
+
 actions.appendChild(del);
 }
-card.append(title,details,actions);list.appendChild(card);
+
+card.append(title,details,actions);
+list.appendChild(card);
 });
 }
 
 /* BULK FILE SELECTION AND PER-FILE DETAILS */
+
 $('bulkFileInput').addEventListener('change',()=>{
 selectedFiles=Array.from($('bulkFileInput').files||[]);
 $('uploadMessage').textContent='';
 renderBulkFiles();
 });
-function renderBulkFiles(){
-const area=$('bulkFileDetails');area.replaceChildren();
-if(!selectedFiles.length){$('bulkUploadButton').disabled=true;return;}
-selectedFiles.forEach((file,index)=>{
-const card=document.createElement('div');card.className='bulk-file-card';card.dataset.index=String(index);
-const heading=document.createElement('h3');heading.textContent=(index+1)+'. '+file.name;
-const size=document.createElement('p');size.className='small';size.textContent='File size: '+formatSize(file.size)+(file.size>MAX_FILE_SIZE?' — TOO LARGE (maximum 50 MB)':'');
-const nameLabel=document.createElement('label');nameLabel.textContent='Document Name';
-const name=document.createElement('input');name.type='text';name.className='bulk-name';name.value=file.name.replace(/\.[^.]+$/,'');name.required=true;
-const catLabel=document.createElement('label');catLabel.textContent='Category';
-const category=document.createElement('select');category.className='bulk-category';category.required=true;
-const blank=document.createElement('option');blank.value='';blank.textContent='Select Category';category.appendChild(blank);
-CATEGORIES.forEach(value=>{const option=document.createElement('option');option.value=value;option.textContent=value;category.appendChild(option);});
-const pLabel=document.createElement('label');pLabel.textContent='P-Number';
-const project=document.createElement('input');project.type='text';project.className='bulk-project';project.placeholder='Enter P-Number (optional)';
-const oLabel=document.createElement('label');oLabel.textContent='Outlet Name';
-const outlet=document.createElement('input');outlet.type='text';outlet.className='bulk-outlet';outlet.placeholder='Enter Outlet Name (optional)';
-const status=document.createElement('p');status.className='file-status small';status.textContent=file.size>MAX_FILE_SIZE?'Please select a file of 50 MB or less.':'Ready for upload.';
-card.append(heading,size,nameLabel,name,catLabel,category,pLabel,project,oLabel,outlet,status);area.appendChild(card);
+
+function fillROOptions(districtSelect,roSelect){
+roSelect.replaceChildren();
+
+const blank=document.createElement('option');
+blank.value='';
+blank.textContent='Select RO';
+roSelect.appendChild(blank);
+
+const district=districtSelect.value;
+
+if(!district)return;
+
+const matchingROs=allROs.filter(ro=>
+(ro.district||'').trim()===district
+);
+
+matchingROs.forEach(ro=>{
+const option=document.createElement('option');
+option.value=String(ro.id);
+
+let label=ro.ro_name||'Unnamed RO';
+
+if(ro.sap_code)label+=' | SAP: '+ro.sap_code;
+if(ro.taluka)label+=' | '+ro.taluka;
+
+option.textContent=label;
+roSelect.appendChild(option);
 });
+}
+
+function renderBulkFiles(){
+const area=$('bulkFileDetails');
+area.replaceChildren();
+
+if(!selectedFiles.length){
+$('bulkUploadButton').disabled=true;
+return;
+}
+
+selectedFiles.forEach((file,index)=>{
+const card=document.createElement('div');
+card.className='bulk-file-card';
+card.dataset.index=String(index);
+
+const heading=document.createElement('h3');
+heading.textContent=(index+1)+'. '+file.name;
+
+const size=document.createElement('p');
+size.className='small';
+size.textContent='File size: '+formatSize(file.size)+
+(file.size>MAX_FILE_SIZE?' — TOO LARGE (maximum 50 MB)':'');
+
+const nameLabel=document.createElement('label');
+nameLabel.textContent='Document Name';
+
+const name=document.createElement('input');
+name.type='text';
+name.className='bulk-name';
+name.value=file.name.replace(/\.[^.]+$/,'');
+name.required=true;
+
+const districtLabel=document.createElement('label');
+districtLabel.textContent='District';
+
+const district=document.createElement('select');
+district.className='bulk-district';
+district.required=true;
+
+const districtBlank=document.createElement('option');
+districtBlank.value='';
+districtBlank.textContent='Select District';
+district.appendChild(districtBlank);
+
+const districts=[...new Set(
+allROs.map(ro=>(ro.district||'').trim()).filter(Boolean)
+)].sort((a,b)=>a.localeCompare(b));
+
+districts.forEach(value=>{
+const option=document.createElement('option');
+option.value=value;
+option.textContent=value;
+district.appendChild(option);
+});
+
+const roLabel=document.createElement('label');
+roLabel.textContent='RO Name';
+
+const outlet=document.createElement('select');
+outlet.className='bulk-outlet';
+outlet.required=true;
+
+const roBlank=document.createElement('option');
+roBlank.value='';
+roBlank.textContent='Select District First';
+outlet.appendChild(roBlank);
+
+district.addEventListener('change',()=>{
+fillROOptions(district,outlet);
+});
+
+const catLabel=document.createElement('label');
+catLabel.textContent='Category';
+
+const category=document.createElement('select');
+category.className='bulk-category';
+category.required=true;
+
+const catBlank=document.createElement('option');
+catBlank.value='';
+catBlank.textContent='Select Category';
+category.appendChild(catBlank);
+
+CATEGORIES.forEach(value=>{
+const option=document.createElement('option');
+option.value=value;
+option.textContent=value;
+category.appendChild(option);
+});
+
+const pLabel=document.createElement('label');
+pLabel.textContent='P-Number';
+
+const project=document.createElement('input');
+project.type='text';
+project.className='bulk-project';
+project.placeholder='Enter P-Number (optional)';
+
+const status=document.createElement('p');
+status.className='file-status small';
+status.textContent=file.size>MAX_FILE_SIZE
+?'Please select a file of 50 MB or less.'
+:'Ready for upload.';
+
+card.append(
+heading,size,
+nameLabel,name,
+districtLabel,district,
+roLabel,outlet,
+catLabel,category,
+pLabel,project,
+status
+);
+
+area.appendChild(card);
+});
+
 $('bulkUploadButton').disabled=false;
 }
+
 function getBulkMetadata(){
-return Array.from($('bulkFileDetails').children).map(card=>({
+return Array.from($('bulkFileDetails').children).map(card=>{
+const district=card.querySelector('.bulk-district').value;
+const selectedROId=card.querySelector('.bulk-outlet').value;
+
+const selectedRO=allROs.find(ro=>
+String(ro.id)===selectedROId
+);
+
+return {
 document_name:card.querySelector('.bulk-name').value.trim(),
+district,
+outlet_name:selectedRO?selectedRO.ro_name:'',
 category:card.querySelector('.bulk-category').value,
 project_number:card.querySelector('.bulk-project').value.trim(),
-outlet_name:card.querySelector('.bulk-outlet').value.trim(),
 status:card.querySelector('.file-status')
-}));
-}
-$('bulkUploadButton').addEventListener('click',async()=>{
-if(currentRole!=='admin'){ $('uploadMessage').textContent='Only Admin can upload.';return; }
-if(!selectedFiles.length){$('uploadMessage').textContent='Please select documents first.';return;}
-const metadata=getBulkMetadata();
-for(let i=0;i<selectedFiles.length;i++){
-if(selectedFiles[i].size>MAX_FILE_SIZE){$('uploadMessage').textContent='File "'+selectedFiles[i].name+'" is larger than 50 MB. Remove it or select a smaller file.';return;}
-if(!metadata[i].document_name||!metadata[i].category){$('uploadMessage').textContent='Please enter Document Name and select Category for every file.';return;}
-}
-const button=$('bulkUploadButton');button.disabled=true;
-$('bulkFileInput').disabled=true;
-let success=0,failed=0;
-$('uploadMessage').textContent='Starting upload...';
-for(let i=0;i<selectedFiles.length;i++){
-const file=selectedFiles[i],meta=metadata[i],status=meta.status;
-status.textContent='Uploading...';
-const path=currentUser.id+'/'+crypto.randomUUID()+'-'+safeName(file.name);
-try{
-const {error:uploadError}=await supabase.storage.from(BUCKET).upload(path,file,{upsert:false});
-if(uploadError)throw new Error('Storage upload: '+uploadError.message);
-const {error:insertError}=await supabase.from('documents').insert({
-document_name:meta.document_name,file_name:file.name,category:meta.category,
-project_number:meta.project_number,outlet_name:meta.outlet_name,file_path:path,
-file_type:file.type||'application/octet-stream',file_size:file.size,uploaded_by:currentUser.id
+};
 });
+}
+
+$('bulkUploadButton').addEventListener('click',async()=>{
+if(currentRole!=='admin'){
+$('uploadMessage').textContent='Only Admin can upload.';
+return;
+}
+
+if(!selectedFiles.length){
+$('uploadMessage').textContent='Please select documents first.';
+return;
+}
+
+const metadata=getBulkMetadata();
+
+for(let i=0;i<selectedFiles.length;i++){
+if(selectedFiles[i].size>MAX_FILE_SIZE){
+$('uploadMessage').textContent=
+'File "'+selectedFiles[i].name+'" is larger than 50 MB. Remove it or select a smaller file.';
+return;
+}
+
+if(!metadata[i].document_name||
+!metadata[i].category||
+!metadata[i].district||
+!metadata[i].outlet_name){
+$('uploadMessage').textContent=
+'Please enter Document Name, select District, select RO and select Category for every file.';
+return;
+}
+}
+
+const button=$('bulkUploadButton');
+button.disabled=true;
+$('bulkFileInput').disabled=true;
+
+let success=0;
+let failed=0;
+
+$('uploadMessage').textContent='Starting upload...';
+
+for(let i=0;i<selectedFiles.length;i++){
+const file=selectedFiles[i];
+const meta=metadata[i];
+const status=meta.status;
+
+status.textContent='Uploading...';
+
+const path=currentUser.id+'/'+crypto.randomUUID()+'-'+safeName(file.name);
+
+try{
+const {error:uploadError}=await supabase.storage
+.from(BUCKET)
+.upload(path,file,{upsert:false});
+
+if(uploadError)throw new Error('Storage upload: '+uploadError.message);
+
+const {error:insertError}=await supabase
+.from('documents')
+.insert({
+document_name:meta.document_name,
+file_name:file.name,
+category:meta.category,
+project_number:meta.project_number,
+outlet_name:meta.outlet_name,
+district:meta.district,
+file_path:path,
+file_type:file.type||'application/octet-stream',
+file_size:file.size,
+uploaded_by:currentUser.id
+});
+
 if(insertError){
 await supabase.storage.from(BUCKET).remove([path]);
 throw new Error('Database save: '+insertError.message);
 }
-success++;status.textContent='Uploaded successfully.';
+
+success++;
+status.textContent='Uploaded successfully.';
+
 }catch(error){
-failed++;status.textContent='Failed: '+error.message;
+failed++;
+status.textContent='Failed: '+error.message;
 }
-$('uploadMessage').textContent='Progress: '+(i+1)+' of '+selectedFiles.length+' | Successful: '+success+' | Failed: '+failed;
+
+$('uploadMessage').textContent=
+'Progress: '+(i+1)+' of '+selectedFiles.length+
+' | Successful: '+success+' | Failed: '+failed;
 }
-button.disabled=false;$('bulkFileInput').disabled=false;
-$('uploadMessage').textContent='Upload finished. Successful: '+success+' | Failed: '+failed+'.';
+
+button.disabled=false;
+$('bulkFileInput').disabled=false;
+
+$('uploadMessage').textContent=
+'Upload finished. Successful: '+success+' | Failed: '+failed+'.';
+
 if(failed===0){
-$('bulkFileInput').value='';selectedFiles=[];$('bulkFileDetails').replaceChildren();button.disabled=true;
+$('bulkFileInput').value='';
+selectedFiles=[];
+$('bulkFileDetails').replaceChildren();
+button.disabled=true;
 }
+
 await loadDocuments();
 });
 
 function searchDocuments(){
-const query=$('searchInput').value.trim().toLowerCase(),category=$('categoryFilter').value;
-const filtered=allDocuments.filter(doc=>{
-const values=[doc.document_name,doc.file_name,doc.category,doc.project_number,doc.outlet_name];
-return (!query||values.some(value=>String(value||'').toLowerCase().includes(query)))&&(!category||doc.category===category);
+const query=$('searchInput').value.trim().toLowerCase();
+const category=$('categoryFilter').value;
+
+const filtered=getDistrictDocuments().filter(doc=>{
+const values=[
+doc.document_name,
+doc.file_name,
+doc.category,
+doc.project_number,
+doc.outlet_name,
+doc.district
+];
+
+return (!query||values.some(value=>
+String(value||'').toLowerCase().includes(query)
+))&&(!category||doc.category===category);
 });
+
 displayDocuments(filtered);
 }
-$('searchButton').addEventListener('click',searchDocuments);$('searchInput').addEventListener('input',searchDocuments);$('categoryFilter').addEventListener('change',searchDocuments);$('refreshButton').addEventListener('click',loadDocuments);
+
+$('searchButton').addEventListener('click',searchDocuments);
+$('searchInput').addEventListener('input',searchDocuments);
+$('categoryFilter').addEventListener('change',searchDocuments);
+$('refreshButton').addEventListener('click',loadDocuments);
 
 $('logoutButton').addEventListener('click',async()=>{
-const {error}=await supabase.auth.signOut();if(error){alert(error.message);return;}
-currentUser=null;currentRole=null;allUsers=[];allDocuments=[];selectedFiles=[];$('password').value='';showLogin();$('message').textContent='Logged out successfully.';
+const {error}=await supabase.auth.signOut();
+
+if(error){
+alert(error.message);
+return;
+}
+
+currentUser=null;
+currentRole=null;
+allUsers=[];
+allDocuments=[];
+allROs=[];
+selectedFiles=[];
+selectedDistrict='';
+
+$('password').value='';
+showLogin();
+$('message').textContent='Logged out successfully.';
 });
+
 const {data:sessionData}=await supabase.auth.getSession();
-if(sessionData.session)await showDashboard(sessionData.session.user);
+
+if(sessionData.session){
+await showDashboard(sessionData.session.user);
+}
+
 supabase.auth.onAuthStateChange((event,session)=>{
-if(event==='SIGNED_OUT'||!session){currentUser=null;currentRole=null;allUsers=[];allDocuments=[];selectedFiles=[];showLogin();}
+if(event==='SIGNED_OUT'||!session){
+currentUser=null;
+currentRole=null;
+allUsers=[];
+allDocuments=[];
+allROs=[];
+selectedFiles=[];
+selectedDistrict='';
+showLogin();
+}
 });
 </script>
 </body>
