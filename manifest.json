@@ -1,0 +1,15 @@
+{
+  "name": "IOCL DATA",
+  "short_name": "IOCL DATA",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f1f4f8",
+  "theme_color": "#e87518",
+  "icons": [
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
