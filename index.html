@@ -47,6 +47,13 @@ label{font-weight:bold}
 @media(max-width:800px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.grid{grid-template-columns:1fr}.container{width:96%}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#e87518">
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="IOCL DATA">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="/icons/icon-512.png">  
 </head>
 <body>
 <header>
@@ -1124,5 +1131,13 @@ showLogin();
 }
 });
 </script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/service-worker.js")
+      .catch(error => console.log("Service Worker Error:", error));
+  });
+}
+</script>  
 </body>
 </html>
