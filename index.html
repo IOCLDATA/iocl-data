@@ -93,6 +93,23 @@ label{font-weight:bold}
 <button class="logout" id="logoutButton">Logout</button>
 </div>
 </div>
+<div class="card" id="downloadHistoryCard" style="display:none">
+<h2 class="section-title">Download History</h2>
+<p class="small">Admin only – Document download records</p>
+<div style="overflow-x:auto">
+<table>
+<thead>
+<tr>
+<th>User Email</th>
+<th>Document</th>
+<th>File Name</th>
+<th>Download Date</th>
+</tr>
+</thead>
+<tbody id="downloadHistoryList"></tbody>
+</table>
+</div>
+</div>  
 
 <div class="card" id="usersCard" style="display:none">
 <h2 class="section-title">User Management</h2>
@@ -337,8 +354,12 @@ $('role').textContent='Your Role: '+data.role.toUpperCase();
 
 $('uploadCard').style.display=data.role==='admin'?'block':'none';
 $('usersCard').style.display=data.role==='admin'?'block':'none';
+$('downloadHistoryCard').style.display=data.role==='admin'?'block':'none';
 
-if(data.role==='admin')await loadAllUsers();
+if(data.role==='admin'){
+await loadAllUsers();
+await loadDownloadHistory();
+}
 
 await loadROMaster();
 await loadDocuments();
@@ -460,7 +481,46 @@ return;
 allUsers=data||[];
 renderUsers();
 }
+  
+async function loadDownloadHistory(){
+if(currentRole!=='admin')return;
 
+const list=$('downloadHistoryList');
+list.replaceChildren();
+
+const {data,error}=await supabase
+.from('download_logs')
+.select('*')
+.order('downloaded_at',{ascending:false})
+.limit(500);
+
+if(error){
+list.textContent='Error loading history: '+error.message;
+return;
+}
+
+if(!data||!data.length){
+list.innerHTML='<tr><td colspan="4">No download history found.</td></tr>';
+return;
+}
+
+data.forEach(log=>{
+const tr=document.createElement('tr');
+
+[
+log.user_email||'',
+log.document_name||'',
+log.file_name||'',
+new Date(log.downloaded_at).toLocaleString()
+].forEach(value=>{
+const td=document.createElement('td');
+td.textContent=value;
+tr.appendChild(td);
+});
+
+list.appendChild(tr);
+});
+}
 function renderUsers(){
 const list=$('usersList');
 list.replaceChildren();
