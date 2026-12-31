@@ -873,7 +873,8 @@ roSelect.appendChild(option);
 });
 }
 
-async function extractPNumberFromPDF(file){
+
+async function readPDFText(file){
 
 const arrayBuffer=await file.arrayBuffer();
 
@@ -894,12 +895,55 @@ fullText+=content.items
 
 }
 
+return fullText;
+}
+
+async function extractPNumberFromPDF(file){
+
+const fullText=await readPDFText(file);
+
 const match=
 fullText.match(/\(\s*(P\d{4,})\s*\)/i) ||
 fullText.match(/\b(P\d{4,})\b/i);
 
 return match?match[1].toUpperCase():'';
-}  
+}
+
+function extractExpiryDate(fullText){
+
+const text=fullText.replace(/\s+/g,' ');
+
+let match=text.match(
+/(?:renewed\s+upto|upto)\s*(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4})/i
+);
+
+if(match)return match[1].replace(/[.-]/g,'/');
+
+match=text.match(
+/(?:remain\s+in\s+force\s+till|licence\s+shall\s+remain\s+in\s+force\s+till)\s+the\s+(\d{1,2})(?:st|nd|rd|th)?\s+day\s+of\s+([A-Za-z]+)\s+(\d{4})/i
+);
+
+if(match){
+
+const months={
+january:'01',february:'02',march:'03',
+april:'04',may:'05',june:'06',
+july:'07',august:'08',september:'09',
+october:'10',november:'11',december:'12'
+};
+
+const month=months[match[2].toLowerCase()];
+
+if(month){
+return String(match[1]).padStart(2,'0')+
+'/'+month+'/'+match[3];
+}
+
+}
+
+return '';
+}
+
 function renderBulkFiles(){
 const area=$('bulkFileDetails');
 area.replaceChildren();
@@ -1015,6 +1059,18 @@ status.textContent='P-Number extracted successfully: '+pNumber;
 status.textContent='P-Number not found. Please enter manually.';
 }
 
+const fullText=await readPDFText(file);
+
+const expiryDate=extractExpiryDate(fullText);
+
+if(expiryDate){
+expiry.value=expiryDate;
+status.textContent+=' | Expiry Date found: '+expiryDate;
+}else{
+status.textContent+=' | Expiry Date not found. Please enter manually.';
+}
+  
+
 }catch(error){
 status.textContent='PDF reading failed: '+error.message;
 }
@@ -1023,6 +1079,15 @@ status.textContent='PDF reading failed: '+error.message;
 project.type='text';
 project.className='bulk-project';
 project.placeholder='Enter P-Number (optional)';
+
+const expiryLabel=document.createElement('label');
+expiryLabel.textContent='Expiry Date';
+
+const expiry=document.createElement('input');
+expiry.type='text';
+expiry.className='bulk-expiry';
+expiry.placeholder='DD/MM/YYYY';
+  
 
 const status=document.createElement('p');
 status.className='file-status small';
@@ -1037,6 +1102,7 @@ districtLabel,district,
 roLabel,outlet,
 catLabel,category,
 pLabel,project,
+expiryLabel,expiry,
 status
 );
 
@@ -1058,6 +1124,7 @@ district,
 outlet_name:outletName,
 category:card.querySelector('.bulk-category').value,
 project_number:card.querySelector('.bulk-project').value.trim(),
+expiry_date:card.querySelector('.bulk-expiry').value.trim(),
 status:card.querySelector('.file-status')
 };
 });
@@ -1127,6 +1194,7 @@ category:meta.category,
 project_number:meta.project_number,
 outlet_name:meta.outlet_name,
 district:meta.district,
+expiry_date:meta.expiry_date || null,
 file_path:path,
 file_type:file.type||'application/octet-stream',
 file_size:file.size,
