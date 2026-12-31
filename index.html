@@ -689,32 +689,9 @@ $('totalOutlets').textContent=outlets.size;
 $('totalCategories').textContent=categories.size;
 $('recentUploads').textContent=Math.min(documents.length,10);
 
-const recent=$('recentList');
-recent.replaceChildren();
 
-if(!documents.length){
-recent.textContent='No recent documents.';
-return;
-}
 
-documents.slice(0,10).forEach(doc=>{
-const item=document.createElement('div');
-item.className='recent-item';
 
-const name=document.createElement('strong');
-name.textContent=doc.document_name||doc.file_name||'Document';
-
-const info=document.createElement('p');
-info.className='small';
-info.textContent=
-'District: '+(doc.district||'Not Assigned')+
-' | P-Number: '+(doc.project_number||'-')+
-' | Outlet: '+(doc.outlet_name||'-')+
-' | Category: '+(doc.category||'-');
-
-item.append(name,info);
-recent.appendChild(item);
-});
 }
 
 async function loadDocuments(){
