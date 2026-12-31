@@ -727,6 +727,19 @@ if(error){
 alert('Download Error: '+error.message);
 return;
 }
+const {error:logError}=await supabase
+.from('download_logs')
+.insert({
+user_id:currentUser.id,
+document_id:String(doc.id),
+document_name:doc.document_name||'',
+file_name:doc.file_name||'',
+user_email:currentUser.email||''
+});
+
+if(logError){
+console.error('Download log error:',logError);
+}  
 
 const link=document.createElement('a');
 link.href=data.signedUrl;
