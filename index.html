@@ -873,6 +873,33 @@ roSelect.appendChild(option);
 });
 }
 
+async function extractPNumberFromPDF(file){
+
+const arrayBuffer=await file.arrayBuffer();
+
+const pdf=await pdfjsLib.getDocument({
+data:arrayBuffer
+}).promise;
+
+let fullText='';
+
+for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){
+
+const page=await pdf.getPage(pageNo);
+const content=await page.getTextContent();
+
+fullText+=content.items
+.map(item=>item.str)
+.join(' ')+' ';
+
+}
+
+const match=
+fullText.match(/\(\s*(P\d{4,})\s*\)/i) ||
+fullText.match(/\b(P\d{4,})\b/i);
+
+return match?match[1].toUpperCase():'';
+}  
 function renderBulkFiles(){
 const area=$('bulkFileDetails');
 area.replaceChildren();
@@ -903,6 +930,7 @@ name.type='text';
 name.className='bulk-name';
 name.value=file.name.replace(/\.[^.]+$/,'');
 name.required=true;
+const autoROName=file.name.replace(/\.pdf$/i,'').trim();  
 
 const districtLabel=document.createElement('label');
 districtLabel.textContent='District';
@@ -930,18 +958,11 @@ district.appendChild(option);
 const roLabel=document.createElement('label');
 roLabel.textContent='RO Name';
 
-const outlet=document.createElement('select');
-outlet.className='bulk-outlet';
+const outlet=document.createElement('input');
+outlet.type='text';
+outlet.className='bulk-ro-name';
+outlet.value=autoROName;
 outlet.required=true;
-
-const roBlank=document.createElement('option');
-roBlank.value='';
-roBlank.textContent='Select District First';
-outlet.appendChild(roBlank);
-
-district.addEventListener('change',()=>{
-fillROOptions(district,outlet);
-});
 
 const catLabel=document.createElement('label');
 catLabel.textContent='Category';
@@ -966,6 +987,39 @@ const pLabel=document.createElement('label');
 pLabel.textContent='P-Number';
 
 const project=document.createElement('input');
+project.addEventListener('focus',async()=>{
+
+if(project.dataset.checked==='yes')return;
+
+project.dataset.checked='yes';
+
+const status=document.querySelector(
+'.bulk-file-card[data-index="'+index+'"] .file-status'
+);
+
+try{
+
+if(!file.name.toLowerCase().endsWith('.pdf')){
+status.textContent='Not a PDF file.';
+return;
+}
+
+status.textContent='Reading PDF and extracting P-Number...';
+
+const pNumber=await extractPNumberFromPDF(file);
+
+if(pNumber){
+project.value=pNumber;
+status.textContent='P-Number extracted successfully: '+pNumber;
+}else{
+status.textContent='P-Number not found. Please enter manually.';
+}
+
+}catch(error){
+status.textContent='PDF reading failed: '+error.message;
+}
+
+});  
 project.type='text';
 project.className='bulk-project';
 project.placeholder='Enter P-Number (optional)';
@@ -987,6 +1041,7 @@ status
 );
 
 area.appendChild(card);
+project.dispatchEvent(new Event('focus'));  
 });
 
 $('bulkUploadButton').disabled=false;
@@ -995,16 +1050,12 @@ $('bulkUploadButton').disabled=false;
 function getBulkMetadata(){
 return Array.from($('bulkFileDetails').children).map(card=>{
 const district=card.querySelector('.bulk-district').value;
-const selectedROId=card.querySelector('.bulk-outlet').value;
-
-const selectedRO=allROs.find(ro=>
-String(ro.id)===selectedROId
-);
+const outletName=card.querySelector('.bulk-ro-name').value.trim();
 
 return {
 document_name:card.querySelector('.bulk-name').value.trim(),
 district,
-outlet_name:selectedRO?selectedRO.ro_name:'',
+outlet_name:outletName,
 category:card.querySelector('.bulk-category').value,
 project_number:card.querySelector('.bulk-project').value.trim(),
 status:card.querySelector('.file-status')
