@@ -1194,7 +1194,9 @@ category:meta.category,
 project_number:meta.project_number,
 outlet_name:meta.outlet_name,
 district:meta.district,
-expiry_date:meta.expiry_date || null,
+expiry_date:meta.expiry_date
+? meta.expiry_date.split('/').reverse().join('-')
+: null,
 file_path:path,
 file_type:file.type||'application/octet-stream',
 file_size:file.size,
