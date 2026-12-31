@@ -1064,9 +1064,17 @@ button.disabled=true;
 await loadDocuments();
 });
 
+
 function searchDocuments(){
 const query=$('searchInput').value.trim().toLowerCase();
 const category=$('categoryFilter').value;
+
+// Hide all documents until District or Search is selected
+if(!selectedDistrict && !query){
+$('documentList').replaceChildren();
+$('listMessage').textContent='Select a District or enter a search term to view documents.';
+return;
+}
 
 const filtered=getDistrictDocuments().filter(doc=>{
 const values=[
@@ -1085,6 +1093,7 @@ String(value||'').toLowerCase().includes(query)
 
 displayDocuments(filtered);
 }
+
 
 $('searchButton').addEventListener('click',searchDocuments);
 $('searchInput').addEventListener('input',searchDocuments);
