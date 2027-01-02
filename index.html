@@ -1261,7 +1261,15 @@ const {error:uploadError}=await supabase.storage
 .upload(path,file,{upsert:false});
 
 if(uploadError)throw new Error('Storage upload: '+uploadError.message);
+  
+const {data:sapRows,error:sapError}=await supabase
+.from('sap_code_master')
+.select('sap_code')
+.eq('p_number',meta.project_number.trim());
 
+if(sapError)throw new Error('SAP Mapping: '+sapError.message);
+
+const sapCodes=(sapRows||[]).map(row=>row.sap_code);
 const {error:insertError}=await supabase
 .from('documents')
 .insert({
@@ -1269,6 +1277,7 @@ document_name:meta.document_name,
 file_name:file.name,
 category:meta.category,
 project_number:meta.project_number,
+sap_codes:sapCodes,  
 outlet_name:meta.outlet_name,
 district:meta.district,
 expiry_date:meta.expiry_date
