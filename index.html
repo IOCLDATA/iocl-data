@@ -847,33 +847,107 @@ function searchRoCapacity(){
   }
 
   matches.forEach(ro=>{
-    const card=document.createElement('div');
-    card.className='doc';
+  const card=document.createElement('div');
+  card.className='doc';
+  card.style.padding='18px';
+  card.style.borderRadius='12px';
+  card.style.marginBottom='16px';
 
-    const details=[
-      ['RO Name',ro.ro_name],
-      ['District',ro.district],
-      ['SAP Code',ro.sap_code],
-      ['P-Number / Explosive Licence No.',ro.explosive_licence_no],
-      ['Village',ro.village],
-      ['Taluka',ro.taluka],
-      ['Block / Survey / Plot No.',ro.plot_details],
-      ['Class A Capacity',ro.class_a ? ro.class_a+' KL' : ''],
-      ['Class B Capacity',ro.class_b ? ro.class_b+' KL' : ''],
-      ['Licence Valid Up To',ro.valid_up_to]
-    ];
+  const heading=document.createElement('h2');
+  heading.textContent=ro.ro_name||'Petrol Pump';
+  heading.style.margin='0 0 14px';
+  heading.style.color='#1565c0';
+  card.appendChild(heading);
 
-    details.forEach(([label,value])=>{
-      const line=document.createElement('p');
-      const strong=document.createElement('strong');
-      strong.textContent=label+': ';
-      line.appendChild(strong);
-      line.appendChild(document.createTextNode(value||'-'));
-      card.appendChild(line);
-    });
+  const identity=document.createElement('div');
+  identity.style.display='grid';
+  identity.style.gridTemplateColumns='repeat(auto-fit,minmax(130px,1fr))';
+  identity.style.gap='10px';
+  identity.style.marginBottom='16px';
 
-    results.appendChild(card);
+  [
+    ['SAP CODE',ro.sap_code],
+    ['P-NUMBER',ro.explosive_licence_no],
+    ['DISTRICT',ro.district]
+  ].forEach(([label,value])=>{
+    const item=document.createElement('div');
+    item.style.background='#eef4ff';
+    item.style.padding='12px';
+    item.style.borderRadius='8px';
+
+    const small=document.createElement('div');
+    small.textContent=label;
+    small.style.fontSize='11px';
+    small.style.color='#555';
+
+    const strong=document.createElement('strong');
+    strong.textContent=value||'-';
+
+    item.append(small,strong);
+    identity.appendChild(item);
   });
+
+  card.appendChild(identity);
+
+  const details=[
+    ['Village',ro.village],
+    ['Taluka',ro.taluka],
+    ['Block / Survey / Plot No.',ro.plot_details],
+    ['Explosive Licence No.',ro.explosive_licence_no]
+  ];
+
+  details.forEach(([label,value])=>{
+    const line=document.createElement('p');
+    line.innerHTML='';
+    const strong=document.createElement('strong');
+    strong.textContent=label+': ';
+    line.append(strong,document.createTextNode(value||'-'));
+    card.appendChild(line);
+  });
+
+  const capacity=document.createElement('div');
+  capacity.style.display='grid';
+  capacity.style.gridTemplateColumns='1fr 1fr';
+  capacity.style.gap='10px';
+  capacity.style.margin='15px 0';
+
+  [
+    ['CLASS A',ro.class_a],
+    ['CLASS B',ro.class_b]
+  ].forEach(([label,value])=>{
+    const item=document.createElement('div');
+    item.style.background='#e8f5e9';
+    item.style.padding='15px';
+    item.style.borderRadius='10px';
+    item.style.textAlign='center';
+
+    const name=document.createElement('div');
+    name.textContent=label;
+    name.style.fontSize='12px';
+
+    const amount=document.createElement('h2');
+    amount.textContent=value ? value+' KL' : '-';
+    amount.style.margin='6px 0 0';
+
+    item.append(name,amount);
+    capacity.appendChild(item);
+  });
+
+  card.appendChild(capacity);
+
+  const expiry=document.createElement('div');
+  expiry.style.background='#fff3e0';
+  expiry.style.padding='14px';
+  expiry.style.borderRadius='8px';
+
+  const expiryLabel=document.createElement('strong');
+  expiryLabel.textContent='LICENCE VALID UP TO: ';
+
+  expiry.append(expiryLabel,document.createTextNode(ro.valid_up_to||'-'));
+  card.appendChild(expiry);
+
+  results.appendChild(card);
+});
 }
 
 $('roCapacitySearchInput').addEventListener('input',searchRoCapacity);  
