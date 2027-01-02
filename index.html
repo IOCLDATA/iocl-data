@@ -115,6 +115,29 @@ label{font-weight:bold}
 </table>
 </div>
 </div>  
+<div class="card" id="storageCard" style="display:none">
+  <h2 class="section-title">Storage Monitoring</h2>
+  <p class="small">Admin only – IOCL Document Storage Usage</p>
+
+  <div id="storageMessage">Loading Storage Usage...</div>
+
+  <div style="display:flex;gap:20px;flex-wrap:wrap;margin-top:15px">
+    <div>
+      <strong>Total Files</strong>
+      <h3 id="storageFiles">-</h3>
+    </div>
+    <div>
+      <strong>Used Storage</strong>
+      <h3 id="storageUsed">-</h3>
+    </div>
+    <div>
+      <strong>Available Storage</strong>
+      <h3 id="storageAvailable">-</h3>
+    </div>
+  </div>
+
+  <button type="button" onclick="loadStorageUsage()">Refresh Storage</button>
+</div>  
 
 <div class="card" id="usersCard" style="display:none">
 <h2 class="section-title">User Management</h2>
@@ -360,10 +383,12 @@ $('role').textContent='Your Role: '+data.role.toUpperCase();
 $('uploadCard').style.display=data.role==='admin'?'block':'none';
 $('usersCard').style.display=data.role==='admin'?'block':'none';
 $('downloadHistoryCard').style.display=data.role==='admin'?'block':'none';
+$('storageCard').style.display=data.role==='admin'?'block':'none';  
 
 if(data.role==='admin'){
 await loadAllUsers();
 await loadDownloadHistory();
+await loadStorageUsage();  
 }
 
 await loadROMaster();
@@ -526,6 +551,38 @@ tr.appendChild(td);
 list.appendChild(tr);
 });
 }
+async function loadStorageUsage(){
+if(currentRole!=='admin')return;
+
+$('storageMessage').textContent='Loading Storage Usage...';
+
+const {data,error}=await supabase.functions.invoke('storage-usage');
+
+if(error){
+$('storageMessage').textContent='Storage Error: '+error.message;
+return;
+}
+
+if(!data||!data.success){
+$('storageMessage').textContent=data?.error||'Unable to load storage usage.';
+return;
+}
+
+const totalBytes=Number(data.totalBytes||0);
+const totalFiles=Number(data.totalFiles||0);
+const totalGB=1024*1024*1024;
+const usedMB=totalBytes/1024/1024;
+const availableGB=Math.max(0,(totalGB-totalBytes)/1024/1024/1024);
+
+$('storageFiles').textContent=totalFiles;
+$('storageUsed').textContent=usedMB.toFixed(2)+' MB';
+$('storageAvailable').textContent=availableGB.toFixed(3)+' GB';
+
+$('storageMessage').textContent=
+usedMB>=900
+?'Warning: Storage is running low!'
+:'Storage usage updated successfully.';
+}  
 function renderUsers(){
 const list=$('usersList');
 list.replaceChildren();
