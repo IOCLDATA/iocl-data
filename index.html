@@ -799,6 +799,84 @@ async function loadDocuments(){
 function displayDocuments(documents){
 const list=$('documentList');
 list.replaceChildren();
+if(currentRole==='admin'){
+
+const bulkBar=document.createElement('div');
+bulkBar.className='actions';
+
+const selectAllLabel=document.createElement('label');
+selectAllLabel.textContent='Select All';
+
+const selectAll=document.createElement('input');
+selectAll.type='checkbox';
+selectAll.id='selectAllDocuments';
+
+selectAllLabel.prepend(selectAll);
+
+const deleteSelected=document.createElement('button');
+deleteSelected.className='delete';
+deleteSelected.textContent='Delete Selected';
+
+selectAll.addEventListener('change',()=>{
+list.querySelectorAll('.bulk-doc-checkbox').forEach(cb=>{
+cb.checked=selectAll.checked;
+});
+});
+
+deleteSelected.addEventListener('click',async()=>{
+
+const selectedIds=Array.from(
+list.querySelectorAll('.bulk-doc-checkbox:checked')
+).map(cb=>cb.value);
+
+if(!selectedIds.length){
+alert('Please select documents first.');
+return;
+}
+
+if(!confirm('Are you sure you want to delete '+selectedIds.length+' documents?'))return;
+
+deleteSelected.disabled=true;
+deleteSelected.textContent='Deleting...';
+
+const selectedDocs=documents.filter(doc=>
+selectedIds.includes(String(doc.id))
+);
+
+const paths=selectedDocs.map(doc=>doc.file_path);
+
+const {error:storageError}=await supabase.storage
+.from(BUCKET)
+.remove(paths);
+
+if(storageError){
+alert('File Delete Error: '+storageError.message);
+deleteSelected.disabled=false;
+deleteSelected.textContent='Delete Selected';
+return;
+}
+
+const {error:dbError}=await supabase
+.from('documents')
+.delete()
+.in('id',selectedIds);
+
+if(dbError){
+alert('Database Delete Error: '+dbError.message);
+deleteSelected.disabled=false;
+deleteSelected.textContent='Delete Selected';
+return;
+}
+
+alert(selectedIds.length+' documents deleted successfully.');
+
+await loadDocuments();
+});
+
+bulkBar.append(selectAllLabel,deleteSelected);
+list.appendChild(bulkBar);
+
+}  
 
 if(!documents.length){
 $('listMessage').textContent='No documents found.';
@@ -810,6 +888,21 @@ $('listMessage').textContent='Showing Documents: '+documents.length;
 documents.forEach(doc=>{
 const card=document.createElement('div');
 card.className='doc';
+if(currentRole==='admin'){
+
+const checkboxLabel=document.createElement('label');
+
+const checkbox=document.createElement('input');
+checkbox.type='checkbox';
+checkbox.className='bulk-doc-checkbox';
+checkbox.value=String(doc.id);
+
+checkboxLabel.appendChild(checkbox);
+checkboxLabel.appendChild(document.createTextNode(' Select'));
+
+card.appendChild(checkboxLabel);
+
+}  
 
 const title=document.createElement('h3');
 title.textContent=doc.document_name||doc.file_name||'Document';
