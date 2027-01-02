@@ -98,6 +98,19 @@ label{font-weight:bold}
 <button class="logout" id="logoutButton">Logout</button>
 </div>
 </div>
+<div class="card" id="roCapacitySearchCard">
+<h2 class="section-title">PETROL PUMP CAPACITY & LICENCE SEARCH</h2>
+<p class="small">Search by RO Name, SAP Code or P-Number</p>
+
+<input
+type="text"
+id="roCapacitySearchInput"
+placeholder="Enter RO Name / SAP Code / P-Number"
+style="width:100%;padding:12px;margin:10px 0"
+>
+
+<div id="roCapacitySearchResults"></div>
+</div>  
 <div class="card" id="downloadHistoryCard" style="display:none">
 <h2 class="section-title">Download History</h2>
 <p class="small">Admin only – Document download records</p>
@@ -393,6 +406,7 @@ await loadStorageUsage();
 
 await loadROMaster();
 await loadDocuments();
+await loadRoCapacityData();  
 }
 
 async function loadROMaster(){
@@ -796,6 +810,73 @@ async function loadDocuments(){
     'All Documents Loaded: '+allDocuments.length;
 }
 
+let roCapacityData = [];
+
+async function loadRoCapacityData(){
+  const {data,error}=await supabase
+    .from('iocl_ro_capacity')
+    .select('*')
+    .order('ro_name');
+
+  if(error){
+    $('roCapacitySearchResults').textContent='Error: '+error.message;
+    return;
+  }
+
+  roCapacityData=data||[];
+}
+
+function searchRoCapacity(){
+  const query=$('roCapacitySearchInput').value.trim().toLowerCase();
+  const results=$('roCapacitySearchResults');
+  results.replaceChildren();
+
+  if(!query){
+    results.textContent='Enter RO Name, SAP Code or P-Number';
+    return;
+  }
+
+  const matches=roCapacityData.filter(ro=>
+    [ro.ro_name,ro.sap_code,ro.explosive_licence_no]
+    .some(value=>String(value||'').toLowerCase().includes(query))
+  );
+
+  if(!matches.length){
+    results.textContent='No matching Petrol Pump found.';
+    return;
+  }
+
+  matches.forEach(ro=>{
+    const card=document.createElement('div');
+    card.className='doc';
+
+    const details=[
+      ['RO Name',ro.ro_name],
+      ['District',ro.district],
+      ['SAP Code',ro.sap_code],
+      ['P-Number / Explosive Licence No.',ro.explosive_licence_no],
+      ['Village',ro.village],
+      ['Taluka',ro.taluka],
+      ['Block / Survey / Plot No.',ro.plot_details],
+      ['Class A Capacity',ro.class_a ? ro.class_a+' KL' : ''],
+      ['Class B Capacity',ro.class_b ? ro.class_b+' KL' : ''],
+      ['Licence Valid Up To',ro.valid_up_to]
+    ];
+
+    details.forEach(([label,value])=>{
+      const line=document.createElement('p');
+      const strong=document.createElement('strong');
+      strong.textContent=label+': ';
+      line.appendChild(strong);
+      line.appendChild(document.createTextNode(value||'-'));
+      card.appendChild(line);
+    });
+
+    results.appendChild(card);
+  });
+}
+
+$('roCapacitySearchInput').addEventListener('input',searchRoCapacity);  
 function displayDocuments(documents){
 const list=$('documentList');
 list.replaceChildren();
