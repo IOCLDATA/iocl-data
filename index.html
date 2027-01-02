@@ -522,7 +522,7 @@ const {data,error}=await supabase
 .from('download_logs')
 .select('*')
 .order('downloaded_at',{ascending:false})
-.limit(500);
+.limit(10);
 
 if(error){
 list.textContent='Error loading history: '+error.message;
