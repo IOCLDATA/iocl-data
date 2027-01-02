@@ -820,6 +820,7 @@ details.textContent=
 'District: '+(doc.district||'Not Assigned')+
 ' | Category: '+(doc.category||'-')+
 ' | P-Number: '+(doc.project_number||'-')+
+' | SAP Code: '+((doc.sap_codes||[]).join(', ')||'-')+  
 ' | Outlet: '+(doc.outlet_name||'-')+
 ' | Size: '+formatSize(doc.file_size||0);
 
