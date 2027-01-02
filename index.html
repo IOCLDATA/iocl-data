@@ -699,25 +699,44 @@ $('recentUploads').textContent=Math.min(documents.length,10);
 
 }
 
+
 async function loadDocuments(){
-if(currentRole!=='admin'&&currentRole!=='user')return;
+  if(currentRole!=='admin'&&currentRole!=='user')return;
 
-$('listMessage').textContent='Loading documents...';
+  $('listMessage').textContent='Loading documents...';
 
-const {data,error}=await supabase
-.from('documents')
-.select('*')
-.order('created_at',{ascending:false})
-.limit(500);
+  const pageSize=500;
+  let allData=[];
+  let from=0;
 
-if(error){
-$('listMessage').textContent='Error: '+error.message;
-return;
-}
+  while(true){
+    const {data,error}=await supabase
+      .from('documents')
+      .select('*')
+      .order('created_at',{ascending:false})
+      .order('id',{ascending:false})
+      .range(from,from+pageSize-1);
 
-allDocuments=data||[];
-updateStatistics();
-searchDocuments();
+    if(error){
+      $('listMessage').textContent='Error: '+error.message;
+      return;
+    }
+
+    const batch=data||[];
+    allData=allData.concat(batch);
+
+    if(batch.length<pageSize)break;
+
+    from+=pageSize;
+  }
+
+  allDocuments=allData;
+
+  updateStatistics();
+  searchDocuments();
+  
+  $('listMessage').textContent=
+    'All Documents Loaded: '+allDocuments.length;
 }
 
 function displayDocuments(documents){
